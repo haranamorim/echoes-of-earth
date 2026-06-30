@@ -1,5 +1,7 @@
 export class AudioManager {
   private ctx: AudioContext | null = null;
+  private backgroundMusic: HTMLAudioElement | null = null;
+  private currentTrack: string | null = null;
 
   private ensure(): AudioContext {
     if (!this.ctx) this.ctx = new AudioContext();
@@ -9,6 +11,52 @@ export class AudioManager {
   resume(): void {
     const ctx = this.ensure();
     if (ctx.state === 'suspended') void ctx.resume();
+    if (this.backgroundMusic?.paused && this.currentTrack) {
+      void this.backgroundMusic.play();
+    }
+  }
+
+  playBackgroundMusic(trackName: string): void {
+    if (this.currentTrack === trackName && this.backgroundMusic && !this.backgroundMusic.paused) {
+      return;
+    }
+
+    if (this.backgroundMusic) {
+      this.fadeOutMusic();
+    }
+
+    const audio = new Audio(`/audio/${trackName}.mp3`);
+    audio.loop = true;
+    audio.volume = 0.4;
+    void audio.play().catch(() => {
+      console.warn(`Failed to play background music: ${trackName}`);
+    });
+
+    this.backgroundMusic = audio;
+    this.currentTrack = trackName;
+  }
+
+  stopBackgroundMusic(): void {
+    if (this.backgroundMusic) {
+      this.fadeOutMusic();
+    }
+  }
+
+  private fadeOutMusic(): void {
+    if (!this.backgroundMusic) return;
+    const steps = 20;
+    const startVolume = this.backgroundMusic.volume;
+    let step = 0;
+    const interval = setInterval(() => {
+      step++;
+      if (this.backgroundMusic) {
+        this.backgroundMusic.volume = startVolume * (1 - step / steps);
+      }
+      if (step >= steps && this.backgroundMusic) {
+        this.backgroundMusic.pause();
+        clearInterval(interval);
+      }
+    }, 50);
   }
 
   tone(freq: number, duration: number, type: OscillatorType = 'sine', gain = 0.08): void {

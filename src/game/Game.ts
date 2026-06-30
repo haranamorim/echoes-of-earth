@@ -112,6 +112,7 @@ export class Game {
     this.audio.resume();
     this.ui.showGame();
     this.audio.signal();
+    this.audio.playBackgroundMusic('exploration');
     this.goTo('spaceship_hub');
   }
 
@@ -128,6 +129,7 @@ export class Game {
     this.scene = 'start_screen';
     this.mode = 'menu';
     this.ui.endingScreen.classList.add('hidden');
+    this.audio.stopBackgroundMusic();
   }
 
   toggleMenu(): void {
@@ -248,6 +250,7 @@ export class Game {
       this.mode = 'menu';
       this.ui.showEnding();
       this.audio.signal();
+      this.audio.playBackgroundMusic('ending');
       return;
     }
 
