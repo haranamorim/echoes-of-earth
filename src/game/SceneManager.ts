@@ -1859,12 +1859,18 @@ export class SceneManager {
     target.position.set(player.x, 0, player.z);
     target.position.y = this.mode === 'ship' ? 0.2 : 0;
 
-    // UFO movement trail
+    // UFO movement trail — soft glowing effect
     if (this.mode === 'ship') {
       const dx = player.x - this.prevShipX;
       const dz = player.z - this.prevShipZ;
       if (Math.hypot(dx, dz) > 0.018) {
-        const mat = new THREE.MeshBasicMaterial({ color: 0x88aaff, transparent: true, opacity: 0.38 });
+        const mat = new THREE.MeshBasicMaterial({
+          color: 0x44ddff,
+          transparent: true,
+          opacity: 0.52,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+        });
         const mesh = new THREE.Mesh(this.trailRingGeo, mat);
         mesh.rotation.x = Math.PI / 2;
         mesh.position.set(player.x, 0.08, player.z);
@@ -1924,14 +1930,19 @@ export class SceneManager {
     for (let i = this.shipTrail.length - 1; i >= 0; i--) {
       const p = this.shipTrail[i];
       p.age += 0.016;
-      if (p.age >= 0.55) {
+      const duration = 0.85;
+      if (p.age >= duration) {
         this.scene.remove(p.mesh);
         p.mat.dispose();
         this.shipTrail.splice(i, 1);
         continue;
       }
-      p.mat.opacity = (1 - p.age / 0.55) * 0.35;
-      p.mesh.scale.setScalar(1 + p.age * 0.6);
+      const progress = p.age / duration;
+      // Smooth fade-out curve for ethereal feel
+      const fadeAlpha = Math.pow(1 - progress, 1.5);
+      p.mat.opacity = fadeAlpha * 0.52;
+      // Soft expansion and fade
+      p.mesh.scale.setScalar(1 + progress * 1.2);
     }
 
     this.updateMarsAliens(0.016);
