@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Echoes of Earth</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="game-canvas"></canvas>
+
+      <div id="start-screen" class="screen active">
+        <div class="start-content">
+          <h1 class="title-top">ECHOES OF</h1>
+          <h1 class="title-main">EARTH<sup>®</sup></h1>
+          <button id="btn-start" class="btn-start" type="button">START</button>
+        </div>
+        <p class="footer-credits">Built by Haran &amp; Shreya 2026 – V1</p>
+      </div>
+
+      <div id="hud" class="hidden">
+        <div class="hud-top">
+          <div class="hud-left glass-pill">
+            <span class="label">Fuel</span>
+            <div class="bar-track"><div id="fuel-bar" class="bar-fill fuel"></div></div>
+          </div>
+          <div id="hearts" class="hearts glass-pill" aria-label="Hearts"></div>
+          <div class="hud-right">
+            <div id="orbs" class="orbs glass-pill" aria-label="Orbs"></div>
+            <div id="earth-signal" class="earth-signal glass-pill hidden">
+              <div class="signal-bars">
+                <div class="signal-bar b1"></div>
+                <div class="signal-bar b2"></div>
+                <div class="signal-bar b3"></div>
+                <div class="signal-bar b4"></div>
+              </div>
+              <span id="signal-text">Earth signal — searching</span>
+            </div>
+          </div>
+        </div>
+        <div class="hud-bottom">
+          <button id="btn-menu" class="glass-pill menu-btn" type="button">Menu</button>
+          <div class="keys-hint glass-pill">
+            <span>↑</span><span>←</span><span>↓</span><span>→</span>
+          </div>
+        </div>
+      </div>
+
+      <div id="menu-overlay" class="overlay hidden">
+        <div class="menu-panel">
+          <div class="menu-header">
+            <div class="menu-logo">
+              <span class="menu-logo-sub">ECHOES OF</span>
+              <span class="menu-logo-main">EARTH<sup>®</sup></span>
+            </div>
+            <button id="btn-resume" class="menu-close-btn" type="button">Close [Esc]</button>
+          </div>
+
+          <div class="menu-card">
+            <span class="menu-card-label">Instructions</span>
+            <p class="menu-instructions">Arrow keys to move. Space for menu. Collect fuel and Orbs. Avoid hazards — 5 hits max per leg.</p>
+          </div>
+
+          <div class="menu-card">
+            <span class="menu-card-label">Current Mission</span>
+            <p id="mission-text" class="menu-card-mission">Answer the Earth signal.</p>
+          </div>
+
+          <div class="menu-card">
+            <span class="menu-card-label">Goals</span>
+            <ul id="goals-list" class="menu-goals-list"></ul>
+          </div>
+
+          <div class="menu-card menu-card-relics">
+            <span class="menu-card-label">Relics collected</span>
+            <div id="menu-relics-grid" class="menu-relics-grid">
+              <div class="menu-relic-slot" id="relic-water-slot" data-type="water">
+                <canvas id="relic-canvas-water" class="relic-preview-canvas"></canvas>
+              </div>
+              <div class="menu-relic-slot" id="relic-fire-slot" data-type="fire">
+                <canvas id="relic-canvas-fire" class="relic-preview-canvas"></canvas>
+              </div>
+              <div class="menu-relic-slot" id="relic-moon-slot" data-type="moon">
+                <canvas id="relic-canvas-moon" class="relic-preview-canvas"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <div class="menu-actions">
+            <button id="btn-resume2" class="menu-btn menu-btn-primary" type="button">Resume</button>
+            <button id="btn-home" class="menu-btn menu-btn-secondary" type="button">Back to homescreen</button>
+            <button id="btn-start-over" class="menu-btn menu-btn-ghost" type="button">Start over</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Relic collection modal -->
+      <div id="relic-modal" class="relic-modal hidden">
+        <div class="relic-modal-panel">
+          <div class="relic-modal-tag" id="relic-modal-tag">COLLECTED</div>
+          <div class="relic-modal-name" id="relic-modal-name">Waterstone</div>
+          <div class="relic-modal-gem-wrap">
+            <div class="relic-modal-gem" id="relic-modal-gem"></div>
+          </div>
+          <div class="relic-modal-stat" id="relic-modal-stat"></div>
+          <p class="relic-modal-message" id="relic-modal-message"></p>
+          <button id="btn-relic-close" class="relic-modal-btn" type="button">Continue</button>
+        </div>
+      </div>
+
+      <div id="hit-flash" class="hit-flash hidden" aria-hidden="true"></div>
+
+      <div id="toast" class="toast hidden"></div>
+
+      <div id="ending-screen" class="screen hidden">
+        <div class="ending-content glass-panel">
+          <p class="ending-primary">You brought the elements home.<br />The Earth can breathe again — because you chose to return.</p>
+          <p class="ending-badge">Mission complete — a new beginning.</p>
+          <p class="ending-secondary">
+            What we save is never only a planet.<br />
+            It is the air we share, the life we grow, the home we protect.<br />
+            This was your first step. <strong>Keep going.</strong>
+          </p>
+          <p class="ending-thanks">Thank you for playing <em>Echoes of Earth</em>.</p>
+          <button id="btn-replay" class="replay-link" type="button">Journey again</button>
+        </div>
+      </div>
+
+      <div id="ritual-overlay" class="ritual-overlay hidden">
+        <div id="ritual-text" class="ritual-text"></div>
+      </div>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

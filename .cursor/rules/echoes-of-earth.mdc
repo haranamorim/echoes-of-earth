@@ -1,0 +1,17 @@
+---
+description: Echoes of Earth — two-agent team. Agent 1 Engineering (bugs/usability), Agent 2 Visual Design (look & feel). See docs/AGENTS.md.
+alwaysApply: true
+---
+
+# Echoes of Earth
+
+Two agents — route by intent:
+
+| Need | Agent | Invoke |
+|---|---|---|
+| Bugs, usability, tech, mechanics, QA | **Agent 1 Engineering** | `@eoe-engineering` |
+| Visuals, design, look & feel, polish | **Agent 2 Visual Design** | `@eoe-visual-design` |
+
+Full roster: `docs/AGENTS.md` · Spec: `docs/BUILD_SPEC.md`
+
+`npm run dev` · `npm run build`
