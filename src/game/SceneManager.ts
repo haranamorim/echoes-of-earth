@@ -1241,33 +1241,41 @@ export class SceneManager {
   }
 
   initRelicModal(type: 'water' | 'fire' | 'moon'): void {
-    if (this.relicModalRenderer) return;
     const canvas = document.getElementById('relic-modal-canvas') as HTMLCanvasElement | null;
     if (!canvas) return;
 
     const w = canvas.clientWidth || 200;
     const h = canvas.clientHeight || 200;
 
-    this.relicModalRenderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
-    this.relicModalRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    this.relicModalRenderer.setSize(w, h, false);
-    this.relicModalRenderer.setClearColor(0x000000, 0);
+    // Clean up previous modal if it exists
+    if (this.relicModalMesh && this.relicModalScene) {
+      this.relicModalScene.remove(this.relicModalMesh);
+    }
 
-    this.relicModalScene = new THREE.Scene();
-    this.relicModalScene.add(new THREE.AmbientLight(0xffffff, 0.85));
-    const dl = new THREE.DirectionalLight(0xffffff, 2.8);
-    dl.position.set(3, 5, 4);
-    this.relicModalScene.add(dl);
-    const dl2 = new THREE.DirectionalLight(0x4466ff, 0.6);
-    dl2.position.set(-4, -2, -3);
-    this.relicModalScene.add(dl2);
+    // Initialize renderer only once
+    if (!this.relicModalRenderer) {
+      this.relicModalRenderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+      this.relicModalRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      this.relicModalRenderer.setSize(w, h, false);
+      this.relicModalRenderer.setClearColor(0x000000, 0);
 
-    this.relicModalCam = new THREE.PerspectiveCamera(50, w / h, 0.1, 20);
-    this.relicModalCam.position.set(0, 0.6, 2.2);
-    this.relicModalCam.lookAt(0, 0.2, 0);
+      this.relicModalScene = new THREE.Scene();
+      this.relicModalScene.add(new THREE.AmbientLight(0xffffff, 0.85));
+      const dl = new THREE.DirectionalLight(0xffffff, 2.8);
+      dl.position.set(3, 5, 4);
+      this.relicModalScene.add(dl);
+      const dl2 = new THREE.DirectionalLight(0x4466ff, 0.6);
+      dl2.position.set(-4, -2, -3);
+      this.relicModalScene.add(dl2);
 
+      this.relicModalCam = new THREE.PerspectiveCamera(50, w / h, 0.1, 20);
+      this.relicModalCam.position.set(0, 0.6, 2.2);
+      this.relicModalCam.lookAt(0, 0.2, 0);
+    }
+
+    // Always create new gem mesh for the correct relic type
     this.relicModalMesh = this.buildRelic(type);
-    this.relicModalScene.add(this.relicModalMesh);
+    this.relicModalScene!.add(this.relicModalMesh);
   }
 
   renderRelicModal(t: number): void {
