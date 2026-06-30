@@ -603,7 +603,7 @@ export class Game {
   }
 
   private updateHub(dt: number): void {
-    this.updateMovement(dt, 20, 10, 0.90);
+    this.updateMovement(dt, 28, 14, 0.90);
     if (this.invuln > 0) this.invuln -= dt;
 
     this.tryPickup();
@@ -627,7 +627,7 @@ export class Game {
     }
     this.ui.setFuel((this.fuel / FUEL_MAX) * 100);
 
-    this.updateMovement(dt, 16, 8, 0.9);
+    this.updateMovement(dt, 22, 11, 0.9);
     this.player.z -= 2.5 * dt;
 
     this.spawnTravelHazards(dt);
@@ -660,7 +660,7 @@ export class Game {
   }
 
   private updateWalk(dt: number): void {
-    this.updateMovement(dt, 22, 9, 0.88);
+    this.updateMovement(dt, 30, 12, 0.88);
     const guideZ = this.walkTargetZ + 3 + Math.sin(Date.now() * 0.002) * 0.5;
     this.world.setGuideLight(0, guideZ, true);
 
