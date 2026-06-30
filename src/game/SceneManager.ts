@@ -77,6 +77,12 @@ export class SceneManager {
   private relicPrevInited   = false;
   private readonly relicPrevCam = new THREE.PerspectiveCamera(42, 1, 0.1, 20);
 
+  // ── Relic modal preview ─────────────────────────────────────────────────
+  private relicModalRenderer: THREE.WebGLRenderer | null = null;
+  private relicModalScene: THREE.Scene | null = null;
+  private relicModalMesh: THREE.Object3D | null = null;
+  private relicModalCam: THREE.PerspectiveCamera | null = null;
+
   // ── Start-screen cosmic scene ───────────────────────────────────────────
   private readonly startScene = new THREE.Scene();
   private startCam!           : THREE.OrthographicCamera;
@@ -101,6 +107,10 @@ export class SceneManager {
   private mouseRawY  = 0;
   private parallaxX  = 0;
   private parallaxY  = 0;
+
+  // ── Mars NPCs ────────────────────────────────────────────────────────────
+  private marsAliens: Array<{ mesh: THREE.Group; x: number; z: number; vx: number; vz: number; anim: number }> = [];
+  private marsAliensGroup: THREE.Group | null = null;
 
   // ── Constructor ─────────────────────────────────────────────────────────
   constructor(canvas: HTMLCanvasElement) {
@@ -1223,6 +1233,43 @@ export class SceneManager {
     });
   }
 
+  initRelicModal(type: 'water' | 'fire' | 'moon'): void {
+    if (this.relicModalRenderer) return;
+    const canvas = document.getElementById('relic-modal-canvas') as HTMLCanvasElement | null;
+    if (!canvas) return;
+
+    const w = canvas.clientWidth || 200;
+    const h = canvas.clientHeight || 200;
+
+    this.relicModalRenderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+    this.relicModalRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    this.relicModalRenderer.setSize(w, h, false);
+    this.relicModalRenderer.setClearColor(0x000000, 0);
+
+    this.relicModalScene = new THREE.Scene();
+    this.relicModalScene.add(new THREE.AmbientLight(0xffffff, 0.85));
+    const dl = new THREE.DirectionalLight(0xffffff, 2.8);
+    dl.position.set(3, 5, 4);
+    this.relicModalScene.add(dl);
+    const dl2 = new THREE.DirectionalLight(0x4466ff, 0.6);
+    dl2.position.set(-4, -2, -3);
+    this.relicModalScene.add(dl2);
+
+    this.relicModalCam = new THREE.PerspectiveCamera(50, w / h, 0.1, 20);
+    this.relicModalCam.position.set(0, 0.6, 2.2);
+    this.relicModalCam.lookAt(0, 0.2, 0);
+
+    this.relicModalMesh = this.buildRelic(type);
+    this.relicModalScene.add(this.relicModalMesh);
+  }
+
+  renderRelicModal(t: number): void {
+    if (!this.relicModalRenderer || !this.relicModalScene || !this.relicModalMesh || !this.relicModalCam) return;
+    this.relicModalMesh.rotation.y = t * 1.15;
+    this.relicModalMesh.rotation.x = Math.sin(t * 0.55) * 0.14;
+    this.relicModalRenderer.render(this.relicModalScene, this.relicModalCam);
+  }
+
   setGround(size = 80, visible = true): void {
     if (this.ground) this.scene.remove(this.ground);
     const segs = 28;
@@ -1333,6 +1380,7 @@ export class SceneManager {
         boulder.rotation.set(rng() * Math.PI, rng() * Math.PI, rng() * Math.PI);
         this.scene.add(boulder);
       }
+      this.spawnMarsAliens(5);
     } else if (theme === 'moon') {
       for (let i = 0; i < 8; i++) {
         const lat = (rng() - 0.5) * Math.PI;
@@ -1371,6 +1419,90 @@ export class SceneManager {
     this.mode = on ? 'walk' : 'ship';
     this.ship.visible     = !on;
     this.traveler.visible = on;
+  }
+
+  private spawnMarsAliens(count: number): void {
+    if (this.marsAliensGroup) this.scene.remove(this.marsAliensGroup);
+    this.marsAliensGroup = new THREE.Group();
+    this.marsAliens = [];
+    const rng = (() => { let s = 999; return () => { s = (s * 1664525 + 1013904223) & 0xffffffff; return (s >>> 0) / 0xffffffff; }; })();
+
+    for (let i = 0; i < count; i++) {
+      const lon = rng() * Math.PI * 2;
+      const x = Math.cos(lon) * 8;
+      const z = Math.sin(lon) * 8;
+      const alien = this.buildAlien();
+      this.marsAliens.push({ mesh: alien, x, z, vx: (rng() - 0.5) * 0.5, vz: (rng() - 0.5) * 0.5, anim: Math.random() * Math.PI * 2 });
+      this.marsAliensGroup.add(alien);
+    }
+    this.scene.add(this.marsAliensGroup);
+  }
+
+  private buildAlien(): THREE.Group {
+    const g = new THREE.Group();
+    const skin = new THREE.MeshStandardMaterial({ color: 0xcc6644, roughness: 0.6, flatShading: true });
+
+    // Tall thin body
+    const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.12, 0.5, 4, 8), skin);
+    body.position.y = 0.35;
+    g.add(body);
+
+    // Head (small)
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.15, 6, 6), skin);
+    head.position.y = 0.75;
+    g.add(head);
+
+    // Three eyes
+    const eyeMat = new THREE.MeshStandardMaterial({ color: 0x00ff00, emissive: 0x00ff00, emissiveIntensity: 0.8 });
+    for (let i = 0; i < 3; i++) {
+      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.045, 4, 4), eyeMat);
+      eye.position.set((i - 1) * 0.08, 0.8, 0.12);
+      g.add(eye);
+    }
+
+    // Antennae
+    for (let i = 0; i < 2; i++) {
+      const antenna = new THREE.Mesh(new THREE.ConeGeometry(0.02, 0.3, 4), skin);
+      antenna.position.set((i === 0 ? -0.06 : 0.06), 0.95, 0);
+      antenna.rotation.z = 0.3;
+      g.add(antenna);
+    }
+
+    // Legs (4)
+    for (let i = 0; i < 4; i++) {
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.35, 0.03), skin);
+      leg.position.set((i < 2 ? -0.1 : 0.1), 0.1, (i % 2 === 0 ? -0.08 : 0.08));
+      g.add(leg);
+    }
+
+    return g;
+  }
+
+  updateMarsAliens(dt: number): void {
+    if (!this.marsAliensGroup) return;
+    for (const alien of this.marsAliens) {
+      alien.anim += dt * 2;
+      alien.vx += (Math.random() - 0.5) * 0.1 * dt;
+      alien.vz += (Math.random() - 0.5) * 0.1 * dt;
+      const speed = Math.hypot(alien.vx, alien.vz);
+      if (speed > 1) {
+        alien.vx = (alien.vx / speed) * 0.8;
+        alien.vz = (alien.vz / speed) * 0.8;
+      }
+      alien.x += alien.vx * dt;
+      alien.z += alien.vz * dt;
+      const dist = Math.hypot(alien.x, alien.z);
+      if (dist > 10) {
+        const scale = 10 / dist;
+        alien.x *= scale;
+        alien.z *= scale;
+      }
+      const pos = new THREE.Vector3(alien.x, 0, alien.z).normalize().multiplyScalar(this.sphereRadius);
+      const offset = pos.clone().normalize().multiplyScalar(0.6);
+      alien.mesh.position.copy(pos).add(offset);
+      alien.mesh.lookAt(pos);
+      alien.mesh.rotation.x += Math.sin(alien.anim) * 0.01;
+    }
   }
 
   syncPickups(pickups: Pickup[]): void {
@@ -1774,6 +1906,7 @@ export class SceneManager {
       p.mesh.scale.setScalar(1 + p.age * 0.6);
     }
 
+    this.updateMarsAliens(0.016);
     this.renderer.render(this.scene, this.camera);
   }
 }

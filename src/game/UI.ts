@@ -1,4 +1,5 @@
 import { MAX_HEARTS } from './constants';
+import type { SceneManager } from './SceneManager';
 
 export class UI {
   readonly startScreen = document.getElementById('start-screen')!;
@@ -18,11 +19,23 @@ export class UI {
   readonly canvas = document.getElementById('game-canvas') as HTMLCanvasElement;
 ;
   private readonly hitFlash = document.getElementById('hit-flash')!;
+  private readonly locationCaption = document.getElementById('location-caption')!;
   private lastSignalBars = -1;
+  private world: SceneManager | null = null;
 
-  constructor() {
+  constructor(world?: SceneManager) {
+    this.world = world ?? null;
     this.renderHearts(MAX_HEARTS);
     this.renderOrbs({ water: false, fire: false, moon: false }, false);
+  }
+
+  setSceneManager(world: SceneManager): void {
+    this.world = world;
+  }
+
+  setLocation(name: string): void {
+    this.locationCaption.textContent = name;
+    this.locationCaption.classList.toggle('hidden', name === '');
   }
 
   showStart(): void {
@@ -31,6 +44,7 @@ export class UI {
     this.hud.classList.add('hidden');
     this.endingScreen.classList.add('hidden');
     this.canvas.classList.remove('hidden');
+    this.setLocation('');
   }
 
   showGame(): void {
@@ -47,6 +61,7 @@ export class UI {
     this.hud.classList.add('hidden');
     this.endingScreen.classList.remove('hidden');
     this.setSignal('Earth signal — answered', true);
+    this.setLocation('');
   }
 
   setSignal(text: string, answered: boolean): void {
@@ -138,15 +153,14 @@ export class UI {
     };
     const d = DATA[type];
     const modal = document.getElementById('relic-modal')!;
-    const gem   = document.getElementById('relic-modal-gem')!;
     modal.style.setProperty('--relic-modal-color', d.color);
-    gem.style.setProperty('--relic-modal-color', d.color);
     document.getElementById('relic-modal-tag')!.textContent = d.tag;
     document.getElementById('relic-modal-name')!.textContent = d.name;
     document.getElementById('relic-modal-stat')!.textContent = d.stat;
     document.getElementById('relic-modal-message')!.textContent = d.message;
     modal.classList.remove('hidden');
     modal.style.display = 'flex';
+    this.world?.initRelicModal(type);
   }
 
   hideRelicModal(): void {

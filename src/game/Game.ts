@@ -37,6 +37,7 @@ export class Game {
   scene: SceneId = 'start_screen';
   mode: SceneMode = 'menu';
   paused = false;
+  relicModalShowing = false;
 
   player: PlayerState = { x: 0, z: 0, vx: 0, vz: 0 };
   private isSphericalWorld = false;
@@ -68,8 +69,9 @@ export class Game {
   private last = performance.now();
 
   constructor(ui: UI, canvas: HTMLCanvasElement) {
-    this.ui = ui;
     this.world = new SceneManager(canvas);
+    this.ui = ui;
+    this.ui.setSceneManager(this.world);
     this.bindUI();
   }
 
@@ -85,7 +87,10 @@ export class Game {
       this.ui.toggleMenu(false);
       this.replay();
     });
-    document.getElementById('btn-relic-close')!.addEventListener('click', () => this.ui.hideRelicModal());
+    document.getElementById('btn-relic-close')!.addEventListener('click', () => {
+      this.relicModalShowing = false;
+      this.ui.hideRelicModal();
+    });
     document.getElementById('btn-start-over')!.addEventListener('click', () => {
       this.paused = false;
       this.ui.toggleMenu(false);
@@ -156,7 +161,7 @@ export class Game {
       this.fuel = FUEL_MAX;
       this.hearts = MAX_HEARTS;
       this.world.setGround(60, true);
-      this.world.setWalkMode(false);
+      this.world.setWalkMode(true);
       this.setupHub('space', false);
       this.pickups.push({
         id: pid(),
@@ -167,17 +172,24 @@ export class Game {
       });
       this.gate.open = false;
       this.ui.setMission(MISSION_TEXT.spaceship_hub ?? '');
+      this.ui.setLocation('Spaceship Hub');
     } else if (scene.startsWith('hub_')) {
       this.mode = 'hub';
       this.fuel = FUEL_MAX;
       this.hearts = MAX_HEARTS;
-      this.isSphericalWorld = true;
-      this.spherePos.set(0, 0, 12);
+      this.isSphericalWorld = false;
       this.world.setSphericalWorld(scene);
       this.world.setWalkMode(true);
+      this.world.setGround(60, true);
       const orb = HUB_ORB[scene];
       this.setupHub(scene.replace('hub_', ''), true, orb);
       this.ui.setMission(MISSION_TEXT[scene] ?? '');
+      const hubNames: Record<string, string> = {
+        hub_halley: "Halley's Comet",
+        hub_mars: 'Mars',
+        hub_moon: 'The Moon',
+      };
+      this.ui.setLocation(hubNames[scene] || scene);
     } else if (scene.startsWith('leg_')) {
       this.mode = 'travel';
       this.isSphericalWorld = false;
@@ -185,6 +197,13 @@ export class Game {
       this.world.setWalkMode(false);
       this.hearts = MAX_HEARTS;
       this.ui.setMission('Navigate the corridor. Survive 30 seconds.');
+      const legNames: Record<string, string> = {
+        leg_01_asteroids: 'Asteroid Field',
+        leg_02_blackholes: 'Black Hole Sector',
+        leg_03_solarflares: 'Solar Flare Zone',
+        leg_04_debris: 'Debris Belt',
+      };
+      this.ui.setLocation(legNames[scene] || 'Space Transit');
       if (scene === 'leg_02_blackholes') {
         for (let i = 0; i < 3; i++) {
           this.hazards.push({
@@ -201,9 +220,10 @@ export class Game {
     } else if (scene === 'earth_land') {
       this.mode = 'cinematic';
       this.cinematicTimer = 4;
-      this.world.setWalkMode(false);
+      this.world.setWalkMode(true);
       this.world.setGround(60, true);
       this.world.setPalette('earth_land');
+      this.ui.setLocation('Earth Landing');
     } else if (scene === 'earth_walk') {
       this.mode = 'walk';
       this.world.setWalkMode(true);
@@ -211,6 +231,7 @@ export class Game {
       this.player.z = 4;
       this.walkTargetZ = -22;
       this.ui.setMission(MISSION_TEXT.earth_walk ?? '');
+      this.ui.setLocation('Earth Surface');
     } else if (scene === 'cave_ritual') {
       this.mode = 'ritual';
       this.ritualTimer = 0;
@@ -220,6 +241,7 @@ export class Game {
       this.world.setSprout(0.3);
       this.player.z = 3;
       this.ui.setMission(MISSION_TEXT.cave_ritual ?? '');
+      this.ui.setLocation('The Sacred Grove');
     } else if (scene === 'ending') {
       this.mode = 'menu';
       this.ui.showEnding();
@@ -355,6 +377,7 @@ export class Game {
     } else if (p.kind === 'orb' && p.orbType) {
       this.flags.orbs[p.orbType] = true;
       this.audio.orb();
+      this.relicModalShowing = true;
       this.ui.showRelicModal(p.orbType);
     }
     this.ui.setFuel((this.fuel / FUEL_MAX) * 100);
@@ -674,6 +697,12 @@ export class Game {
       return;
     }
     if (this.scene === 'ending') {
+      this.world.render();
+      return;
+    }
+
+    if (this.relicModalShowing) {
+      this.world.renderRelicModal(now / 1000);
       this.world.render();
       return;
     }
