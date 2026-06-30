@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { Hazard, Pickup, PlayerState, SceneId } from './types';
+import type { AlienUFO, Hazard, Pickup, PlayerState, Projectile, SceneId } from './types';
 import { PALETTES } from './constants';
 
 // ── Ship trail particle ────────────────────────────────────────────────────
@@ -113,16 +113,37 @@ export class SceneManager {
   private marsAliens: Array<{ mesh: THREE.Group; x: number; z: number; vx: number; vz: number; anim: number }> = [];
   private marsAliensGroup: THREE.Group | null = null;
 
+  // ── Projectiles & UFO NPCs ───────────────────────────────────────────────
+  private projectileMeshes = new Map<string, THREE.Object3D>();
+  private ufoMeshes = new Map<string, THREE.Object3D>();
+  private ufoGroup: THREE.Group | null = null;
+
+  // ── Asteroid field dust & landing gate ────────────────────────────────────
+  private dustParticles: THREE.Points | null = null;
+  private landingGate: THREE.Group | null = null;
+
+  // ── Destination planet & teleport ──────────────────────────────────────────
+  private destinationPlanet: THREE.Group | null = null;
+  private spaceship: THREE.Group | null = null;
+  private teleportBeam: THREE.Mesh | null = null;
+
   // ── Constructor ─────────────────────────────────────────────────────────
   constructor(canvas: HTMLCanvasElement) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     this.renderer.setClearColor(0x121212);
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = THREE.PCFShadowMap;
 
     // Game scene lighting
     this.scene.add(new THREE.AmbientLight(0xffffff, 0.45));
     const dir = new THREE.DirectionalLight(0xffffff, 0.9);
     dir.position.set(4, 8, 6);
+    dir.castShadow = true;
+    dir.shadow.mapSize.width = 2048;
+    dir.shadow.mapSize.height = 2048;
+    dir.shadow.camera.far = 100;
+    dir.shadow.camera.near = 0.1;
     this.scene.add(dir);
 
     this.buildSkyDome();
@@ -554,7 +575,7 @@ export class SceneManager {
 
   // ── Cosmic dust cloud ────────────────────────────────────────────────────
   private buildCosmicDust(): void {
-    const count = 3500;
+    const count = 1800;
     const pos = new Float32Array(count * 3);
     const col = new Float32Array(count * 3);
     for (let i = 0; i < count; i++) {
@@ -755,7 +776,7 @@ export class SceneManager {
     // Shooting stars — spawn and update
     if (t > this.nextShootingStarT) {
       this.spawnShootingStar();
-      this.nextShootingStarT = t + 1.2 + Math.random() * 2.8;
+      this.nextShootingStarT = t + 2.5 + Math.random() * 3.5;
     }
     for (let i = this.shootingStars.length - 1; i >= 0; i--) {
       const s = this.shootingStars[i];
@@ -891,20 +912,123 @@ export class SceneManager {
   }
 
   private buildStars(): void {
-    const count = 500;
-    const pos   = new Float32Array(count * 3);
-    for (let i = 0; i < count; i++) {
-      pos[i * 3]     = (Math.random() - 0.5) * 200;
-      pos[i * 3 + 1] = (Math.random() - 0.5) * 120 + 20;
-      pos[i * 3 + 2] = (Math.random() - 0.5) * 200 - 40;
+    // Small dim stars
+    const smallCount = 200;
+    const smallPos = new Float32Array(smallCount * 3);
+    for (let i = 0; i < smallCount; i++) {
+      smallPos[i * 3]     = (Math.random() - 0.5) * 200;
+      smallPos[i * 3 + 1] = (Math.random() - 0.5) * 120 + 20;
+      smallPos[i * 3 + 2] = (Math.random() - 0.5) * 200 - 40;
     }
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-    this.stars = new THREE.Points(
-      geo,
-      new THREE.PointsMaterial({ color: 0xffffff, size: 0.15, transparent: true, opacity: 0.7 }),
+    const smallGeo = new THREE.BufferGeometry();
+    smallGeo.setAttribute('position', new THREE.BufferAttribute(smallPos, 3));
+    const smallStars = new THREE.Points(
+      smallGeo,
+      new THREE.PointsMaterial({ color: 0xaabbff, size: 0.08, transparent: true, opacity: 0.5 }),
     );
-    this.scene.add(this.stars);
+    this.scene.add(smallStars);
+
+    // Medium bright stars with twinkling
+    const medCount = 120;
+    const medPos = new Float32Array(medCount * 3);
+    const medOpacities = new Float32Array(medCount);
+    for (let i = 0; i < medCount; i++) {
+      medPos[i * 3]     = (Math.random() - 0.5) * 200;
+      medPos[i * 3 + 1] = (Math.random() - 0.5) * 120 + 20;
+      medPos[i * 3 + 2] = (Math.random() - 0.5) * 200 - 40;
+      medOpacities[i] = Math.random() * 0.5 + 0.3;
+    }
+    const medGeo = new THREE.BufferGeometry();
+    medGeo.setAttribute('position', new THREE.BufferAttribute(medPos, 3));
+    medGeo.setAttribute('opacity', new THREE.BufferAttribute(medOpacities, 1));
+    const medStars = new THREE.Points(
+      medGeo,
+      new THREE.PointsMaterial({
+        color: 0xffffff,
+        size: 0.2,
+        transparent: true,
+        vertexColors: false,
+        sizeAttenuation: true,
+      }),
+    );
+    (medStars as any).mediumOpacities = medOpacities;
+    (medStars as any).twinkleSpeeds = new Float32Array(medCount).fill(0).map(() => 0.5 + Math.random() * 1.5);
+    (medStars as any).twinklePhases = new Float32Array(medCount).fill(0).map(() => Math.random() * Math.PI * 2);
+    this.scene.add(medStars);
+    (this as any).mediumStars = medStars;
+
+    // Bright stars with glow
+    const brightCount = 50;
+    const brightPos = new Float32Array(brightCount * 3);
+    for (let i = 0; i < brightCount; i++) {
+      brightPos[i * 3]     = (Math.random() - 0.5) * 200;
+      brightPos[i * 3 + 1] = (Math.random() - 0.5) * 120 + 20;
+      brightPos[i * 3 + 2] = (Math.random() - 0.5) * 200 - 40;
+    }
+    const brightGeo = new THREE.BufferGeometry();
+    brightGeo.setAttribute('position', new THREE.BufferAttribute(brightPos, 3));
+    const brightStars = new THREE.Points(
+      brightGeo,
+      new THREE.PointsMaterial({
+        color: 0xffffff,
+        size: 0.35,
+        transparent: true,
+        sizeAttenuation: true,
+      }),
+    );
+    this.scene.add(brightStars);
+
+    // Reference for later use
+    this.stars = smallStars;
+
+    // Add nebula glow effects
+    this.addNebulaClouds();
+  }
+
+  private addNebulaClouds(): void {
+    const nebulas = [
+      { pos: new THREE.Vector3(-40, 20, -30), color: 0x9944ff, size: 50, opacity: 0.05 },
+      { pos: new THREE.Vector3(35, 10, -25), color: 0x4488ff, size: 45, opacity: 0.06 },
+      { pos: new THREE.Vector3(0, 40, -35), color: 0xff6688, size: 40, opacity: 0.04 },
+      { pos: new THREE.Vector3(-50, -10, 10), color: 0x7744cc, size: 35, opacity: 0.045 },
+    ];
+
+    for (const nebula of nebulas) {
+      const geometry = new THREE.IcosahedronGeometry(nebula.size, 4);
+      const material = new THREE.MeshBasicMaterial({
+        color: nebula.color,
+        transparent: true,
+        opacity: nebula.opacity,
+        wireframe: false,
+        depthWrite: false,
+      });
+      const mesh = new THREE.Mesh(geometry, material);
+      mesh.position.copy(nebula.pos);
+      this.scene.add(mesh);
+      (mesh as any).nebulaPulsePhase = Math.random() * Math.PI * 2;
+    }
+
+    // Add colored star points scattered throughout (pulsar-like effects)
+    const coloredStarCount = 25;
+    for (let i = 0; i < coloredStarCount; i++) {
+      const colors = [0xff88ff, 0x88ffff, 0xffaa44, 0xccaaff, 0x88ffaa];
+      const color = colors[Math.floor(Math.random() * colors.length)];
+      const geometry = new THREE.SphereGeometry(0.3 + Math.random() * 0.4, 8, 8);
+      const material = new THREE.MeshBasicMaterial({
+        color,
+        transparent: true,
+        opacity: 0.6 + Math.random() * 0.3,
+      });
+      const mesh = new THREE.Mesh(geometry, material);
+      mesh.position.set(
+        (Math.random() - 0.5) * 180,
+        (Math.random() - 0.5) * 100 + 10,
+        (Math.random() - 0.5) * 180 - 30
+      );
+      this.scene.add(mesh);
+      (mesh as any).pulsePhase = Math.random() * Math.PI * 2;
+      (mesh as any).pulseSpeed = 1 + Math.random() * 2;
+    }
   }
 
   setPalette(sceneId: SceneId): void {
@@ -932,6 +1056,42 @@ export class SceneManager {
     };
     const sc = SKY[key] ?? SKY['space'];
     this.setSkyColors(sc[0], sc[1], sc[2]);
+
+    // Clean up old visuals on scene change
+    if (this.dustParticles) {
+      this.scene.remove(this.dustParticles);
+      this.dustParticles = null;
+    }
+    if (this.landingGate) {
+      this.scene.remove(this.landingGate);
+      this.landingGate = null;
+    }
+    if (this.destinationPlanet) {
+      this.scene.remove(this.destinationPlanet);
+      this.destinationPlanet = null;
+    }
+    if (this.spaceship) {
+      this.scene.remove(this.spaceship);
+      this.spaceship = null;
+    }
+    if (this.teleportBeam) {
+      this.scene.remove(this.teleportBeam);
+      this.teleportBeam = null;
+    }
+
+    // Build scene-specific visuals
+    if (sceneId === 'leg_01_asteroids') {
+      this.buildAsteroidFieldVisuals();
+      this.buildDestinationPlanet('halley');
+    } else if (sceneId === 'leg_02_blackholes') {
+      this.buildDestinationPlanet('mars');
+    } else if (sceneId === 'leg_03_solarflares') {
+      this.buildDestinationPlanet('moon');
+    } else if (sceneId === 'leg_04_debris') {
+      this.buildDestinationPlanet('earth');
+    } else if (sceneId.startsWith('hub_') || sceneId === 'spaceship_hub' || sceneId === 'earth_land') {
+      this.buildSpaceshipTeleport();
+    }
     if (this.ground) {
       (this.ground.material as THREE.MeshStandardMaterial).color.setHex(p.ground);
     }
@@ -995,12 +1155,100 @@ export class SceneManager {
         cap.position.set(Math.cos(angle) * 6, 3.4, Math.sin(angle) * 6);
         g.add(pylon, cap);
       }
+      // Star Wars-inspired space base structures
+      // Main command dome (central building)
+      const domeBase = new THREE.Mesh(
+        new THREE.CylinderGeometry(1.2, 1.4, 1.8, 8, 3),
+        new THREE.MeshStandardMaterial({ color: 0x445566, emissive: 0x223344, emissiveIntensity: 0.3, flatShading: true }),
+      );
+      domeBase.position.set(-3, 0.9, 6);
+      g.add(domeBase);
+
+      const domeCap = new THREE.Mesh(
+        new THREE.SphereGeometry(1.2, 8, 6),
+        new THREE.MeshStandardMaterial({ color: 0x667799, emissive: accent, emissiveIntensity: 0.5, flatShading: true }),
+      );
+      domeCap.scale.set(1, 0.8, 1);
+      domeCap.position.set(-3, 2.6, 6);
+      g.add(domeCap);
+
+      // Landing pad with red light
+      const landingPad = new THREE.Mesh(
+        new THREE.CylinderGeometry(1.8, 1.8, 0.15, 8, 1),
+        new THREE.MeshStandardMaterial({ color: 0x334455, emissive: 0xaa4422, emissiveIntensity: 0.4, flatShading: true }),
+      );
+      landingPad.position.set(3, -0.05, 7);
+      g.add(landingPad);
+
+      // Storage silos (cylindrical towers)
+      for (let i = 0; i < 3; i++) {
+        const silo = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.35, 0.4, 2.2, 6, 2),
+          new THREE.MeshStandardMaterial({ color: 0x556677 + (i * 0x111111), emissive: 0x223344, emissiveIntensity: 0.2, flatShading: true }),
+        );
+        silo.position.set(-4.5 + i * 1.5, 1.1, 4.5);
+        g.add(silo);
+
+        // Silo caps
+        const cap = new THREE.Mesh(
+          new THREE.ConeGeometry(0.38, 0.4, 6, 1),
+          new THREE.MeshStandardMaterial({ color: accent, emissive: accent, emissiveIntensity: 0.8, flatShading: true }),
+        );
+        cap.position.set(-4.5 + i * 1.5, 2.45, 4.5);
+        g.add(cap);
+      }
+
+      // Modular building blocks
+      const blockColors = [0x445566, 0x556677, 0x667788];
+      for (let i = 0; i < 4; i++) {
+        const block = new THREE.Mesh(
+          new THREE.BoxGeometry(0.6, 0.8, 0.6),
+          new THREE.MeshStandardMaterial({ color: blockColors[i % 3], emissive: 0x223344, emissiveIntensity: 0.25, flatShading: true }),
+        );
+        block.position.set(2.5 - i * 0.8, 0.4 + (i % 2) * 0.8, 4.5);
+        g.add(block);
+
+        // Window lights on blocks
+        const window = new THREE.Mesh(
+          new THREE.BoxGeometry(0.15, 0.15, 0.08),
+          new THREE.MeshStandardMaterial({ color: 0xffaa44, emissive: 0xffaa44, emissiveIntensity: 1.2, flatShading: true }),
+        );
+        window.position.set(2.5 - i * 0.8, 0.6 + (i % 2) * 0.8, 4.65);
+        g.add(window);
+      }
+
+      // Solar panel arrays
+      for (let i = 0; i < 2; i++) {
+        const panel = new THREE.Mesh(
+          new THREE.BoxGeometry(1.8, 0.08, 1.0),
+          new THREE.MeshStandardMaterial({ color: 0x2a5a9a, emissive: 0x1a3a5a, emissiveIntensity: 0.6, flatShading: true }),
+        );
+        panel.position.set(-5 + i * 3.5, 3.0, 6.5);
+        panel.rotation.z = 0.3;
+        g.add(panel);
+      }
+
+      // Communications antenna tower
+      const antenna = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.08, 0.1, 2.5, 4, 1),
+        new THREE.MeshStandardMaterial({ color: 0x334455, emissive: 0x112233, emissiveIntensity: 0.3, flatShading: true }),
+      );
+      antenna.position.set(4.5, 2.2, 5);
+      g.add(antenna);
+
+      const antennaTop = new THREE.Mesh(
+        new THREE.ConeGeometry(0.25, 0.6, 4, 1),
+        new THREE.MeshStandardMaterial({ color: accent, emissive: accent, emissiveIntensity: 1.0, flatShading: true }),
+      );
+      antennaTop.position.set(4.5, 3.7, 5);
+      g.add(antennaTop);
+
       // Scattered floating asteroids
-      for (let i = 0; i < 10; i++) {
+      for (let i = 0; i < 8; i++) {
         const angle = rng() * Math.PI * 2;
         const radius = 7 + rng() * 5;
         const rock = new THREE.Mesh(
-          new THREE.IcosahedronGeometry(0.18 + rng() * 0.38, 0),
+          new THREE.IcosahedronGeometry(0.12 + rng() * 0.25, 0),
           new THREE.MeshStandardMaterial({ color: 0x334455, emissive: 0x112233, emissiveIntensity: 0.2, flatShading: true }),
         );
         rock.position.set(Math.cos(angle) * radius, 0.3 + rng() * 2.2, Math.sin(angle) * radius - 4);
@@ -1304,8 +1552,15 @@ export class SceneManager {
     geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(colors), 3));
     this.ground = new THREE.Mesh(
       geo,
-      new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88, flatShading: true }),
+      new THREE.MeshStandardMaterial({
+        vertexColors: true,
+        roughness: 0.88,
+        metalness: 0.05,
+        flatShading: true,
+      }),
     );
+    this.ground.castShadow = true;
+    this.ground.receiveShadow = true;
     this.ground.rotation.x = -Math.PI / 2;
     this.ground.position.y = -0.6;
     this.ground.visible    = visible;
@@ -1353,8 +1608,15 @@ export class SceneManager {
 
     this.ground = new THREE.Mesh(
       geo,
-      new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, flatShading: true }),
+      new THREE.MeshStandardMaterial({
+        vertexColors: true,
+        roughness: 0.75,
+        metalness: 0.08,
+        flatShading: true,
+      }),
     );
+    this.ground.castShadow = true;
+    this.ground.receiveShadow = true;
     this.scene.add(this.ground);
 
     // Add surface detail objects per theme
@@ -1366,66 +1628,326 @@ export class SceneManager {
     const r = this.sphereRadius;
 
     if (theme === 'halley') {
-      for (let i = 0; i < 12; i++) {
+      // Large ice spikes
+      for (let i = 0; i < 18; i++) {
         const lat = (rng() - 0.5) * Math.PI;
         const lon = rng() * Math.PI * 2;
         const x = Math.cos(lat) * Math.cos(lon) * r;
         const y = Math.sin(lat) * r;
         const z = Math.cos(lat) * Math.sin(lon) * r;
         const spike = new THREE.Mesh(
-          new THREE.ConeGeometry(0.15, 0.6, 6, 1),
-          new THREE.MeshStandardMaterial({ color: 0xaabbdd, emissive: 0x5599bb, emissiveIntensity: 0.2, flatShading: true }),
+          new THREE.ConeGeometry(0.12 + rng() * 0.08, 0.5 + rng() * 0.4, 5, 1),
+          new THREE.MeshStandardMaterial({ color: 0xaabbdd, emissive: 0x5599bb, emissiveIntensity: 0.2, roughness: 0.4, flatShading: true }),
         );
+        spike.castShadow = true;
+        spike.receiveShadow = true;
         spike.position.set(x, y, z);
         spike.lookAt(x * 1.2, y * 1.2, z * 1.2);
         this.scene.add(spike);
       }
-    } else if (theme === 'mars') {
-      for (let i = 0; i < 15; i++) {
+      // Small rocks scattered
+      for (let i = 0; i < 40; i++) {
         const lat = (rng() - 0.5) * Math.PI;
         const lon = rng() * Math.PI * 2;
         const x = Math.cos(lat) * Math.cos(lon) * r;
         const y = Math.sin(lat) * r;
         const z = Math.cos(lat) * Math.sin(lon) * r;
-        const boulder = new THREE.Mesh(
-          new THREE.IcosahedronGeometry(0.25 + rng() * 0.35, 0),
-          new THREE.MeshStandardMaterial({ color: 0x8866440, roughness: 0.9, flatShading: true }),
+        const rock = new THREE.Mesh(
+          new THREE.IcosahedronGeometry(0.08 + rng() * 0.15, 0),
+          new THREE.MeshStandardMaterial({ color: 0x99aadd, roughness: 0.7, flatShading: true }),
         );
+        rock.castShadow = true;
+        rock.receiveShadow = true;
+        rock.position.set(x, y, z);
+        rock.rotation.set(rng() * Math.PI, rng() * Math.PI, rng() * Math.PI);
+        this.scene.add(rock);
+      }
+    } else if (theme === 'mars') {
+      // Mars-inspired crater formations with layered detail from SVG design
+      // Large multi-layered craters with depth
+      for (let i = 0; i < 18; i++) {
+        const lat = (rng() - 0.5) * Math.PI;
+        const lon = rng() * Math.PI * 2;
+        const x = Math.cos(lat) * Math.cos(lon) * r;
+        const y = Math.sin(lat) * r;
+        const z = Math.cos(lat) * Math.sin(lon) * r;
+        const craterRadius = 0.8 + rng() * 1.5;
+
+        // Outer crater rim (brightest layer)
+        const rimOuter = new THREE.Mesh(
+          new THREE.TorusGeometry(craterRadius, craterRadius * 0.25, 8, 32),
+          new THREE.MeshStandardMaterial({
+            color: 0xb84030 + Math.floor(rng() * 0x200000),
+            emissive: 0x804020,
+            emissiveIntensity: 0.2,
+            roughness: 0.75,
+            flatShading: true,
+          }),
+        );
+        rimOuter.castShadow = true;
+        rimOuter.receiveShadow = true;
+        rimOuter.position.set(x, y, z);
+        rimOuter.lookAt(x * 1.15, y * 1.15, z * 1.15);
+        this.scene.add(rimOuter);
+
+        // Inner crater rim (darker)
+        const rimInner = new THREE.Mesh(
+          new THREE.TorusGeometry(craterRadius * 0.7, craterRadius * 0.18, 8, 32),
+          new THREE.MeshStandardMaterial({
+            color: 0x8a2818,
+            roughness: 0.85,
+            flatShading: true,
+          }),
+        );
+        rimInner.castShadow = true;
+        rimInner.receiveShadow = true;
+        rimInner.position.set(x, y, z);
+        rimInner.lookAt(x * 1.15, y * 1.15, z * 1.15);
+        this.scene.add(rimInner);
+
+        // Crater floor (very dark)
+        const floor = new THREE.Mesh(
+          new THREE.SphereGeometry(craterRadius * 0.6, 8, 8),
+          new THREE.MeshStandardMaterial({
+            color: 0x3a2a1a,
+            roughness: 0.95,
+            flatShading: true,
+          }),
+        );
+        floor.scale.setScalar(0.9);
+        floor.castShadow = true;
+        floor.receiveShadow = true;
+        floor.position.set(x, y, z);
+        this.scene.add(floor);
+      }
+
+      // Large boulders (enhanced with SVG color palette)
+      for (let i = 0; i < 45; i++) {
+        const lat = (rng() - 0.5) * Math.PI;
+        const lon = rng() * Math.PI * 2;
+        const x = Math.cos(lat) * Math.cos(lon) * r;
+        const y = Math.sin(lat) * r;
+        const z = Math.cos(lat) * Math.sin(lon) * r;
+        const size = 0.15 + rng() * 0.55;
+
+        // Use Mars SVG colors: rusty reds and browns
+        const marsColors = [0xb84030, 0xc04830, 0xa03420, 0xd05c3c, 0xca5038, 0x884422, 0x664422, 0x775544];
+        const color = marsColors[Math.floor(rng() * marsColors.length)];
+
+        const boulder = new THREE.Mesh(
+          new THREE.IcosahedronGeometry(size, 1),
+          new THREE.MeshStandardMaterial({
+            color: color,
+            roughness: 0.8,
+            flatShading: true,
+            emissive: 0x402010,
+            emissiveIntensity: 0.15,
+          }),
+        );
+        boulder.castShadow = true;
+        boulder.receiveShadow = true;
         boulder.position.set(x, y, z);
         boulder.rotation.set(rng() * Math.PI, rng() * Math.PI, rng() * Math.PI);
         this.scene.add(boulder);
       }
-      this.spawnMarsAliens(5);
-    } else if (theme === 'moon') {
-      for (let i = 0; i < 8; i++) {
+
+      // Small scattered rocks and pebbles (dust-like distribution)
+      for (let i = 0; i < 80; i++) {
         const lat = (rng() - 0.5) * Math.PI;
         const lon = rng() * Math.PI * 2;
         const x = Math.cos(lat) * Math.cos(lon) * r;
         const y = Math.sin(lat) * r;
         const z = Math.cos(lat) * Math.sin(lon) * r;
-        const radius = 0.8 + rng() * 1.2;
-        const rim = new THREE.Mesh(
-          new THREE.CylinderGeometry(radius, radius * 0.8, 0.3, 20, 1),
-          new THREE.MeshStandardMaterial({ color: 0x666677, roughness: 0.92, flatShading: true }),
+        const pebble = new THREE.Mesh(
+          new THREE.IcosahedronGeometry(0.03 + rng() * 0.15, 0),
+          new THREE.MeshStandardMaterial({
+            color: 0x6a4428 + Math.floor(rng() * 0x300000),
+            roughness: 0.95,
+            flatShading: true,
+          }),
         );
+        pebble.castShadow = true;
+        pebble.receiveShadow = true;
+        pebble.position.set(x, y, z);
+        this.scene.add(pebble);
+      }
+
+      // Dust/sand layering (semi-transparent overlays)
+      for (let i = 0; i < 12; i++) {
+        const lat = (rng() - 0.5) * Math.PI;
+        const lon = rng() * Math.PI * 2;
+        const x = Math.cos(lat) * Math.cos(lon) * r;
+        const y = Math.sin(lat) * r;
+        const z = Math.cos(lat) * Math.sin(lon) * r;
+        const dustSize = 0.6 + rng() * 1.2;
+
+        const dust = new THREE.Mesh(
+          new THREE.SphereGeometry(dustSize, 6, 6),
+          new THREE.MeshStandardMaterial({
+            color: 0xc05030,
+            transparent: true,
+            opacity: 0.2 + rng() * 0.15,
+            roughness: 0.99,
+            flatShading: true,
+          }),
+        );
+        dust.castShadow = false;
+        dust.receiveShadow = true;
+        dust.position.set(x, y, z);
+        this.scene.add(dust);
+      }
+
+      this.spawnMarsAliens(5);
+    } else if (theme === 'moon') {
+      // Large crater rims (holes)
+      for (let i = 0; i < 25; i++) {
+        const lat = (rng() - 0.5) * Math.PI;
+        const lon = rng() * Math.PI * 2;
+        const x = Math.cos(lat) * Math.cos(lon) * r;
+        const y = Math.sin(lat) * r;
+        const z = Math.cos(lat) * Math.sin(lon) * r;
+        const radius = 0.6 + rng() * 1.8;
+        const depth = 0.2 + rng() * 0.3;
+        const rim = new THREE.Mesh(
+          new THREE.TorusGeometry(radius, radius * 0.25, 8, 32),
+          new THREE.MeshStandardMaterial({ color: 0x555566, roughness: 0.95, flatShading: true }),
+        );
+        rim.castShadow = true;
+        rim.receiveShadow = true;
         rim.position.set(x, y, z);
         rim.lookAt(x * 1.1, y * 1.1, z * 1.1);
         this.scene.add(rim);
+
+        // Add crater floor (darker hole)
+        const floor = new THREE.Mesh(
+          new THREE.SphereGeometry(radius * 0.7, 8, 8),
+          new THREE.MeshStandardMaterial({ color: 0x2a2a35, roughness: 0.98, flatShading: true }),
+        );
+        floor.scale.setScalar(0.95);
+        floor.position.set(x, y, z);
+        floor.position.copy(floor.position.addScaledVector(new THREE.Vector3(x, y, z).normalize(), -depth));
+        this.scene.add(floor);
+      }
+      // Scattered rocks and boulders
+      for (let i = 0; i < 60; i++) {
+        const lat = (rng() - 0.5) * Math.PI;
+        const lon = rng() * Math.PI * 2;
+        const x = Math.cos(lat) * Math.cos(lon) * r;
+        const y = Math.sin(lat) * r;
+        const z = Math.cos(lat) * Math.sin(lon) * r;
+        const rock = new THREE.Mesh(
+          new THREE.IcosahedronGeometry(0.06 + rng() * 0.25, 0),
+          new THREE.MeshStandardMaterial({ color: 0x666677 + Math.floor(rng() * 0x111111), roughness: 0.92, flatShading: true }),
+        );
+        rock.castShadow = true;
+        rock.receiveShadow = true;
+        rock.position.set(x, y, z);
+        rock.rotation.set(rng() * Math.PI, rng() * Math.PI, rng() * Math.PI);
+        this.scene.add(rock);
       }
     } else if (theme === 'earth') {
-      for (let i = 0; i < 10; i++) {
+      // Burned/charred dead trees (destroyed)
+      for (let i = 0; i < 20; i++) {
         const lat = (rng() - 0.5) * Math.PI * 0.6;
         const lon = rng() * Math.PI * 2;
         const x = Math.cos(lat) * Math.cos(lon) * r;
         const y = Math.sin(lat) * r;
         const z = Math.cos(lat) * Math.sin(lon) * r;
-        const tree = new THREE.Mesh(
-          new THREE.ConeGeometry(0.22, 0.8, 8, 1),
-          new THREE.MeshStandardMaterial({ color: 0x3d6b2c, emissive: 0x1a3a15, emissiveIntensity: 0.15, flatShading: true }),
+        const deadTree = new THREE.Mesh(
+          new THREE.ConeGeometry(0.12 + rng() * 0.08, 0.4 + rng() * 0.3, 6, 1),
+          new THREE.MeshStandardMaterial({ color: 0x2a2420, emissive: 0x1a1410, emissiveIntensity: 0.08, roughness: 0.95, flatShading: true }),
         );
-        tree.position.set(x, y, z);
-        tree.lookAt(x * 1.15, y * 1.15, z * 1.15);
-        this.scene.add(tree);
+        deadTree.castShadow = true;
+        deadTree.receiveShadow = true;
+        deadTree.position.set(x, y, z);
+        deadTree.lookAt(x * 1.15, y * 1.15, z * 1.15);
+        deadTree.rotation.z += (rng() - 0.5) * 0.6; // Tilted/fallen trees
+        this.scene.add(deadTree);
+      }
+
+      // Massive impact craters
+      for (let i = 0; i < 28; i++) {
+        const lat = (rng() - 0.5) * Math.PI * 0.6;
+        const lon = rng() * Math.PI * 2;
+        const x = Math.cos(lat) * Math.cos(lon) * r;
+        const y = Math.sin(lat) * r;
+        const z = Math.cos(lat) * Math.sin(lon) * r;
+        const craterSize = 0.6 + rng() * 1.2;
+        const crater = new THREE.Mesh(
+          new THREE.TorusGeometry(craterSize, 0.15, 6, 24),
+          new THREE.MeshStandardMaterial({ color: 0x4a3a2a, roughness: 0.98, flatShading: true }),
+        );
+        crater.castShadow = true;
+        crater.receiveShadow = true;
+        crater.position.set(x, y, z);
+        crater.lookAt(x * 1.1, y * 1.1, z * 1.1);
+        this.scene.add(crater);
+
+        // Crater floor (dark depression)
+        const floor = new THREE.Mesh(
+          new THREE.SphereGeometry(craterSize * 0.65, 8, 8),
+          new THREE.MeshStandardMaterial({ color: 0x1a1410, roughness: 0.99, flatShading: true }),
+        );
+        floor.scale.setScalar(0.9);
+        floor.position.set(x, y, z);
+        floor.position.copy(floor.position.addScaledVector(new THREE.Vector3(x, y, z).normalize(), -0.3));
+        this.scene.add(floor);
+      }
+
+      // Rubble and ruins scattered across
+      for (let i = 0; i < 70; i++) {
+        const lat = (rng() - 0.5) * Math.PI * 0.6;
+        const lon = rng() * Math.PI * 2;
+        const x = Math.cos(lat) * Math.cos(lon) * r;
+        const y = Math.sin(lat) * r;
+        const z = Math.cos(lat) * Math.sin(lon) * r;
+        const rubble = new THREE.Mesh(
+          new THREE.IcosahedronGeometry(0.08 + rng() * 0.22, 0),
+          new THREE.MeshStandardMaterial({
+            color: [0x5a4a3a, 0x4a3a2a, 0x6a5a4a, 0x3a3a2a][Math.floor(rng() * 4)],
+            roughness: 0.95,
+            flatShading: true,
+          }),
+        );
+        rubble.castShadow = true;
+        rubble.receiveShadow = true;
+        rubble.position.set(x, y, z);
+        rubble.rotation.set(rng() * Math.PI, rng() * Math.PI, rng() * Math.PI);
+        this.scene.add(rubble);
+      }
+
+      // Burned ash/dust patches
+      for (let i = 0; i < 35; i++) {
+        const lat = (rng() - 0.5) * Math.PI * 0.6;
+        const lon = rng() * Math.PI * 2;
+        const x = Math.cos(lat) * Math.cos(lon) * r;
+        const y = Math.sin(lat) * r;
+        const z = Math.cos(lat) * Math.sin(lon) * r;
+        const ash = new THREE.Mesh(
+          new THREE.ConeGeometry(0.12 + rng() * 0.18, 0.08 + rng() * 0.08, 4, 1),
+          new THREE.MeshStandardMaterial({ color: 0x3a3a32, roughness: 0.99, flatShading: true }),
+        );
+        ash.castShadow = true;
+        ash.position.set(x, y, z);
+        ash.lookAt(x * 1.08, y * 1.08, z * 1.08);
+        this.scene.add(ash);
+      }
+
+      // Rare patches of hardy vegetation trying to survive
+      for (let i = 0; i < 12; i++) {
+        const lat = (rng() - 0.5) * Math.PI * 0.6;
+        const lon = rng() * Math.PI * 2;
+        const x = Math.cos(lat) * Math.cos(lon) * r;
+        const y = Math.sin(lat) * r;
+        const z = Math.cos(lat) * Math.sin(lon) * r;
+        const survivor = new THREE.Mesh(
+          new THREE.ConeGeometry(0.06, 0.1, 3, 1),
+          new THREE.MeshStandardMaterial({ color: 0x554433, emissive: 0x332211, emissiveIntensity: 0.1, roughness: 0.8, flatShading: true }),
+        );
+        survivor.castShadow = true;
+        survivor.position.set(x, y, z);
+        survivor.lookAt(x * 1.08, y * 1.08, z * 1.08);
+        this.scene.add(survivor);
       }
     }
   }
@@ -1491,6 +2013,148 @@ export class SceneManager {
     }
 
     return g;
+  }
+
+  private buildProjectileMesh(): THREE.Object3D {
+    const g = new THREE.Group();
+    const mat = new THREE.MeshStandardMaterial({
+      color: 0xff5555,
+      emissive: 0xff3333,
+      emissiveIntensity: 0.6,
+      metalness: 0.4,
+      roughness: 0.3,
+    });
+    const core = new THREE.Mesh(new THREE.SphereGeometry(0.15, 8, 8), mat);
+    core.castShadow = true;
+    core.receiveShadow = true;
+    g.add(core);
+
+    const glowMat = new THREE.MeshStandardMaterial({
+      color: 0xff6666,
+      emissive: 0xff4444,
+      emissiveIntensity: 0.4,
+      wireframe: true,
+    });
+    const glow = new THREE.Mesh(new THREE.SphereGeometry(0.25, 8, 8), glowMat);
+    glow.castShadow = true;
+    g.add(glow);
+
+    return g;
+  }
+
+  private buildUFOMesh(): THREE.Object3D {
+    const g = new THREE.Group();
+
+    // Main disc
+    const discMat = new THREE.MeshStandardMaterial({
+      color: 0x2a4a7f,
+      emissive: 0x1a3a6f,
+      emissiveIntensity: 0.3,
+      metalness: 0.7,
+      roughness: 0.3,
+    });
+    const disc = new THREE.Mesh(new THREE.ConeGeometry(0.6, 0.25, 16), discMat);
+    disc.castShadow = true;
+    disc.receiveShadow = true;
+    g.add(disc);
+
+    // Dome
+    const domeMat = new THREE.MeshStandardMaterial({
+      color: 0x4488ff,
+      emissive: 0x2266ff,
+      emissiveIntensity: 0.2,
+      metalness: 0.4,
+      roughness: 0.4,
+    });
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(0.35, 12, 6), domeMat);
+    dome.castShadow = true;
+    dome.receiveShadow = true;
+    dome.position.y = 0.15;
+    dome.scale.y = 0.6;
+    g.add(dome);
+
+    // Windows (small glowing circles)
+    const windowMat = new THREE.MeshStandardMaterial({
+      color: 0xffff88,
+      emissive: 0xffff44,
+      emissiveIntensity: 0.5,
+    });
+    for (let i = 0; i < 3; i++) {
+      const window = new THREE.Mesh(new THREE.SphereGeometry(0.08, 6, 6), windowMat);
+      window.castShadow = true;
+      const angle = (i / 3) * Math.PI * 2;
+      window.position.x = Math.cos(angle) * 0.3;
+      window.position.z = Math.sin(angle) * 0.3;
+      window.position.y = 0.1;
+      g.add(window);
+    }
+
+    // Bottom lights
+    const lightMat = new THREE.MeshStandardMaterial({
+      color: 0xff7722,
+      emissive: 0xff5500,
+      emissiveIntensity: 0.6,
+    });
+    const light1 = new THREE.Mesh(new THREE.SphereGeometry(0.06, 6, 6), lightMat);
+    light1.castShadow = true;
+    light1.position.set(-0.2, -0.15, 0);
+    g.add(light1);
+    const light2 = new THREE.Mesh(new THREE.SphereGeometry(0.06, 6, 6), lightMat);
+    light2.castShadow = true;
+    light2.position.set(0.2, -0.15, 0);
+    g.add(light2);
+
+    return g;
+  }
+
+  syncProjectiles(projectiles: Projectile[]): void {
+    const alive = new Set<string>();
+    for (const p of projectiles) {
+      alive.add(p.id);
+      let mesh = this.projectileMeshes.get(p.id);
+      if (!mesh) {
+        mesh = this.buildProjectileMesh();
+        this.projectileMeshes.set(p.id, mesh);
+        this.scene.add(mesh);
+      }
+      mesh.position.set(p.x, 0.5, p.z);
+      const angle = Math.atan2(p.vz, p.vx);
+      mesh.rotation.z = angle;
+    }
+
+    for (const [id, mesh] of this.projectileMeshes) {
+      if (!alive.has(id)) {
+        this.scene.remove(mesh);
+        this.projectileMeshes.delete(id);
+      }
+    }
+  }
+
+  syncAlienUFOs(ufos: AlienUFO[]): void {
+    if (!this.ufoGroup) {
+      this.ufoGroup = new THREE.Group();
+      this.scene.add(this.ufoGroup);
+    }
+
+    const alive = new Set<string>();
+    for (const ufo of ufos) {
+      alive.add(ufo.id);
+      let mesh = this.ufoMeshes.get(ufo.id);
+      if (!mesh) {
+        mesh = this.buildUFOMesh();
+        this.ufoMeshes.set(ufo.id, mesh);
+        this.ufoGroup.add(mesh);
+      }
+      mesh.position.set(ufo.x, ufo.y, ufo.z);
+      mesh.rotation.y += 0.01;
+    }
+
+    for (const [id, mesh] of this.ufoMeshes) {
+      if (!alive.has(id)) {
+        this.ufoGroup!.remove(mesh);
+        this.ufoMeshes.delete(id);
+      }
+    }
   }
 
   updateMarsAliens(dt: number): void {
@@ -1577,14 +2241,29 @@ export class SceneManager {
   }
 
   private createPickupMesh(p: Pickup): THREE.Object3D {
-    if (p.kind === 'orb') return this.buildRelic(p.orbType ?? 'water');
-    const color = p.kind === 'battery' ? 0x44ddff : 0xffeeaa;
-    return new THREE.Mesh(
-      new THREE.OctahedronGeometry(p.kind === 'battery' ? 0.28 : 0.18, 0),
+    if (p.kind === 'orb') {
+      const relic = this.buildRelic(p.orbType ?? 'water');
+      relic.castShadow = true;
+      relic.receiveShadow = true;
+      return relic;
+    }
+    const supplyColors: Record<string, { color: number; emissive: number; size: number }> = {
+      battery: { color: 0x44ddff, emissive: 0x44ddff, size: 0.28 },
+      fuel: { color: 0x44ddff, emissive: 0x44ddff, size: 0.27 },
+      strawberry: { color: 0xff4466, emissive: 0xff2244, size: 0.22 },
+      metal: { color: 0xaaaaaa, emissive: 0x888888, size: 0.26 },
+      rocket: { color: 0xff8800, emissive: 0xff6600, size: 0.24 },
+    };
+    const supply = supplyColors[p.kind] || { color: 0xffeeaa, emissive: 0xffeeaa, size: 0.18 };
+    const mesh = new THREE.Mesh(
+      new THREE.OctahedronGeometry(supply.size, 0),
       new THREE.MeshStandardMaterial({
-        color, emissive: color, emissiveIntensity: 0.6, transparent: true, opacity: 0.9,
+        color: supply.color, emissive: supply.emissive, emissiveIntensity: 0.6, transparent: true, opacity: 0.9,
       }),
     );
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    return mesh;
   }
 
   private buildRelic(orbType: 'water' | 'fire' | 'moon'): THREE.Group {
@@ -1744,7 +2423,10 @@ export class SceneManager {
       ? new THREE.DodecahedronGeometry(h.radius, 0)
       : new THREE.BoxGeometry(h.radius * 1.2, h.radius * 0.4, h.radius * 2);
     const color = h.kind === 'debris' ? 0x666655 : 0x887766;
-    return new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color, roughness: 0.85, flatShading: true }));
+    const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color, roughness: 0.85, flatShading: true }));
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    return mesh;
   }
 
   setGate(x: number, z: number, open: boolean): void {
@@ -1953,7 +2635,277 @@ export class SceneManager {
       p.mesh.scale.setScalar(1 + progress * 1.2);
     }
 
+    // Animate asteroid field dust
+    if (this.dustParticles) {
+      this.dustParticles.rotation.x += 0.0001;
+      this.dustParticles.rotation.y += 0.00015;
+      const positions = this.dustParticles.geometry.getAttribute('position') as THREE.BufferAttribute;
+      const posArray = positions.array as Float32Array;
+      for (let i = 0; i < posArray.length; i += 3) {
+        posArray[i] += Math.sin(this.animT * 0.5 + i) * 0.001; // Subtle drift
+      }
+      positions.needsUpdate = true;
+    }
+
+    // Animate landing gate
+    if (this.landingGate) {
+      this.landingGate.rotation.z += 0.005; // Slow rotation
+      this.landingGate.children.forEach(child => {
+        if (child instanceof THREE.Light) {
+          const light = child as THREE.PointLight;
+          light.intensity = 2 + Math.sin(this.animT * 2) * 0.5; // Pulsing glow
+        }
+      });
+    }
+
+    // Animate destination planet
+    if (this.destinationPlanet) {
+      this.destinationPlanet.rotation.y += 0.001; // Slow rotation
+      this.destinationPlanet.rotation.x += 0.0005; // Subtle tilt
+      // Gentle bob up/down
+      this.destinationPlanet.position.y = Math.sin(this.animT * 0.5) * 1.5;
+    }
+
+    // Animate spaceship
+    if (this.spaceship) {
+      this.spaceship.rotation.z += 0.01; // Rotating
+      // Hover up/down
+      this.spaceship.position.y = 3 + Math.sin(this.animT * 1.2) * 0.3;
+      // Teleport beam pulse
+      if (this.teleportBeam && this.teleportBeam.material instanceof THREE.MeshStandardMaterial) {
+        const mat = this.teleportBeam.material;
+        mat.emissiveIntensity = 0.7 + Math.sin(this.animT * 3) * 0.3;
+      }
+    }
+
     this.updateMarsAliens(0.016);
+    this.updateStarTwinkle();
     this.renderer.render(this.scene, this.camera);
+  }
+
+  private updateStarTwinkle(): void {
+    const mediumStars = (this as any).mediumStars;
+    if (!mediumStars) return;
+
+    const opacityAttr = mediumStars.geometry.getAttribute('opacity') as THREE.BufferAttribute;
+    const speeds = (mediumStars as any).twinkleSpeeds as Float32Array;
+    const phases = (mediumStars as any).twinklePhases as Float32Array;
+    const baseOpacities = (mediumStars as any).mediumOpacities as Float32Array;
+
+    for (let i = 0; i < speeds.length; i++) {
+      phases[i] += speeds[i] * 0.016;
+      const twinkle = 0.5 + Math.sin(phases[i]) * 0.5;
+      opacityAttr.array[i] = baseOpacities[i] * (0.3 + twinkle * 0.7);
+    }
+    opacityAttr.needsUpdate = true;
+    (mediumStars.material as THREE.PointsMaterial).opacity = 0.8;
+
+    // Update pulsing colored stars (pulsars)
+    this.scene.traverse((obj) => {
+      if ((obj as any).pulsePhase !== undefined) {
+        (obj as any).pulsePhase += (obj as any).pulseSpeed * 0.016;
+        const pulse = 0.5 + Math.sin((obj as any).pulsePhase) * 0.5;
+        if (obj instanceof THREE.Mesh && obj.material instanceof THREE.MeshBasicMaterial) {
+          const baseMat = obj.material as THREE.MeshBasicMaterial;
+          baseMat.opacity = (0.4 + pulse * 0.5);
+        }
+      }
+    });
+  }
+
+  private buildDestinationPlanet(type: 'halley' | 'mars' | 'moon' | 'earth'): void {
+    this.destinationPlanet = new THREE.Group();
+    this.destinationPlanet.position.z = -240; // Far ahead, as destination
+
+    const colors: Record<string, { sphere: number; glow: number }> = {
+      halley: { sphere: 0x4488ff, glow: 0x2266ff },
+      mars: { sphere: 0xff6633, glow: 0xff4411 },
+      moon: { sphere: 0xccccdd, glow: 0xaaaacc },
+      earth: { sphere: 0x33aa88, glow: 0x22cc99 },
+    };
+    const color = colors[type] || colors.halley;
+
+    // Planet sphere
+    const planetGeo = new THREE.IcosahedronGeometry(8, 3);
+    const planetMat = new THREE.MeshStandardMaterial({
+      color: color.sphere,
+      emissive: color.glow,
+      emissiveIntensity: 0.4,
+      metalness: 0.1,
+      roughness: 0.6,
+    });
+    const planet = new THREE.Mesh(planetGeo, planetMat);
+    planet.castShadow = true;
+    planet.receiveShadow = true;
+    this.destinationPlanet.add(planet);
+
+    // Glowing atmosphere
+    const atmosphereGeo = new THREE.IcosahedronGeometry(8.5, 2);
+    const atmosphereMat = new THREE.MeshStandardMaterial({
+      color: color.glow,
+      emissive: color.glow,
+      emissiveIntensity: 0.3,
+      transparent: true,
+      opacity: 0.2,
+      side: THREE.BackSide,
+    });
+    const atmosphere = new THREE.Mesh(atmosphereGeo, atmosphereMat);
+    this.destinationPlanet.add(atmosphere);
+
+    // Glowing light
+    const light = new THREE.PointLight(color.glow, 3, 60);
+    this.destinationPlanet.add(light);
+
+    this.scene.add(this.destinationPlanet);
+  }
+
+  private buildSpaceshipTeleport(): void {
+    this.spaceship = new THREE.Group();
+    this.spaceship.position.set(0, 3, 5); // Near player at each location
+
+    // Spaceship body (simple geometric form)
+    const bodyGeo = new THREE.ConeGeometry(0.8, 2, 8);
+    const bodyMat = new THREE.MeshStandardMaterial({
+      color: 0xcccccc,
+      emissive: 0x444444,
+      metalness: 0.7,
+      roughness: 0.3,
+    });
+    const body = new THREE.Mesh(bodyGeo, bodyMat);
+    body.castShadow = true;
+    body.receiveShadow = true;
+    body.position.y = 1;
+    this.spaceship.add(body);
+
+    // Cockpit window
+    const windowGeo = new THREE.SphereGeometry(0.3, 8, 8);
+    const windowMat = new THREE.MeshStandardMaterial({
+      color: 0x2288ff,
+      emissive: 0x4499ff,
+      emissiveIntensity: 0.8,
+      metalness: 0.9,
+    });
+    const window1 = new THREE.Mesh(windowGeo, windowMat);
+    window1.position.set(-0.3, 2.2, 0.2);
+    window1.scale.setScalar(0.25);
+    this.spaceship.add(window1);
+
+    const window2 = new THREE.Mesh(windowGeo, windowMat);
+    window2.position.set(0.3, 2.2, 0.2);
+    window2.scale.setScalar(0.25);
+    this.spaceship.add(window2);
+
+    // Thruster rings (3)
+    for (let i = 0; i < 3; i++) {
+      const ringGeo = new THREE.TorusGeometry(0.6, 0.1, 8, 32);
+      const ringMat = new THREE.MeshStandardMaterial({
+        color: 0xff8844,
+        emissive: 0xff6633,
+        emissiveIntensity: 0.6,
+        metalness: 0.8,
+      });
+      const ring = new THREE.Mesh(ringGeo, ringMat);
+      ring.rotation.x = Math.PI / 2;
+      ring.position.y = 0.2 - i * 0.5;
+      this.spaceship.add(ring);
+    }
+
+    // Teleport beam (cylinder with glow)
+    const beamGeo = new THREE.CylinderGeometry(3, 3, 0.2, 32);
+    const beamMat = new THREE.MeshStandardMaterial({
+      color: 0x44ddff,
+      emissive: 0x2288ff,
+      emissiveIntensity: 0.9,
+      transparent: true,
+      opacity: 0.4,
+      side: THREE.DoubleSide,
+    });
+    this.teleportBeam = new THREE.Mesh(beamGeo, beamMat);
+    this.teleportBeam.position.y = -1.5;
+    this.spaceship.add(this.teleportBeam);
+
+    // Spaceship light
+    const light = new THREE.PointLight(0x44ddff, 2, 20);
+    light.position.y = 1;
+    this.spaceship.add(light);
+
+    this.scene.add(this.spaceship);
+  }
+
+  private buildAsteroidFieldVisuals(): void {
+    // Create dust particles for visual noise
+    const dustCount = 400;
+    const dustPos = new Float32Array(dustCount * 3);
+    for (let i = 0; i < dustCount; i++) {
+      dustPos[i * 3]     = (Math.random() - 0.5) * 40;
+      dustPos[i * 3 + 1] = (Math.random() - 0.5) * 30;
+      dustPos[i * 3 + 2] = (Math.random() - 0.5) * 200 - 10;
+    }
+    const dustGeo = new THREE.BufferGeometry();
+    dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPos, 3));
+    this.dustParticles = new THREE.Points(
+      dustGeo,
+      new THREE.PointsMaterial({
+        color: 0x888888,
+        size: 0.05,
+        transparent: true,
+        opacity: 0.3,
+        sizeAttenuation: true,
+      }),
+    );
+    this.scene.add(this.dustParticles);
+
+    // Create landing gate/entrance line (marks arrival at Halley's Comet)
+    this.landingGate = new THREE.Group();
+
+    // Gate frame - a large glowing ring
+    const gateGeometry = new THREE.TorusGeometry(5, 0.3, 16, 100);
+    const gateMaterial = new THREE.MeshStandardMaterial({
+      color: 0x44ddff,
+      emissive: 0x2288ff,
+      emissiveIntensity: 0.8,
+      metalness: 0.6,
+      roughness: 0.2,
+    });
+    const gateRing = new THREE.Mesh(gateGeometry, gateMaterial);
+    gateRing.position.z = -220; // Far ahead, as destination
+    gateRing.rotation.x = Math.PI / 4; // Tilt for visual interest
+    this.landingGate.add(gateRing);
+
+    // Glowing lines radiating from gate center
+    const lineGeometry = new THREE.BufferGeometry();
+    const linePositions = new Float32Array(6 * 2 * 3); // 6 lines, 2 points each, 3 coords
+    for (let i = 0; i < 6; i++) {
+      const angle = (i / 6) * Math.PI * 2;
+      const x1 = Math.cos(angle) * 0;
+      const y1 = Math.sin(angle) * 0;
+      const x2 = Math.cos(angle) * 6.5;
+      const y2 = Math.sin(angle) * 6.5;
+
+      linePositions[i * 6]     = x1;
+      linePositions[i * 6 + 1] = y1;
+      linePositions[i * 6 + 2] = 0;
+      linePositions[i * 6 + 3] = x2;
+      linePositions[i * 6 + 4] = y2;
+      linePositions[i * 6 + 5] = 0;
+    }
+    lineGeometry.setAttribute('position', new THREE.BufferAttribute(linePositions, 3));
+    const lineMaterial = new THREE.LineBasicMaterial({
+      color: 0x44ddff,
+      linewidth: 2,
+      transparent: true,
+      opacity: 0.6,
+    });
+    const lines = new THREE.LineSegments(lineGeometry, lineMaterial);
+    lines.position.z = gateRing.position.z;
+    lines.rotation.x = gateRing.rotation.x;
+    this.landingGate.add(lines);
+
+    // Pulsing core light
+    const gateLight = new THREE.PointLight(0x2288ff, 2, 50);
+    gateLight.position.z = -220;
+    this.landingGate.add(gateLight);
+
+    this.scene.add(this.landingGate);
   }
 }

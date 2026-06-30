@@ -19,7 +19,7 @@ export interface Pickup {
   id: string;
   x: number;
   z: number;
-  kind: 'battery' | 'fragment' | 'orb';
+  kind: 'battery' | 'fragment' | 'orb' | 'strawberry' | 'metal' | 'fuel' | 'rocket';
   orbType?: 'water' | 'fire' | 'moon';
   collected: boolean;
 }
@@ -54,4 +54,27 @@ export interface PlayerState {
   z: number;
   vx: number;
   vz: number;
+}
+
+export interface Projectile {
+  id: string;
+  x: number;
+  z: number;
+  vx: number;
+  vz: number;
+  age: number;
+  life: number;
+}
+
+export interface AlienUFO {
+  id: string;
+  x: number;
+  y: number;
+  z: number;
+  vx: number;
+  vy: number;
+  vz: number;
+  targetX: number;
+  targetZ: number;
+  anim: number;
 }

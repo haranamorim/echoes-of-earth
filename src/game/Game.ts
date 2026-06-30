@@ -14,8 +14,9 @@ import {
 import { AudioManager } from './audio';
 import { Input } from './input';
 import { SceneManager } from './SceneManager';
-import type { GameFlags, Hazard, Pickup, PlayerState, SceneId, SceneMode } from './types';
+import type { AlienUFO, GameFlags, Hazard, Pickup, PlayerState, Projectile, SceneId, SceneMode } from './types';
 import { UI } from './UI';
+import { DevMenu } from './DevMenu';
 
 let hazardId = 0;
 let pickupId = 0;
@@ -52,6 +53,8 @@ export class Game {
 
   pickups: Pickup[] = [];
   hazards: Hazard[] = [];
+  projectiles: Projectile[] = [];
+  alienUFOs: AlienUFO[] = [];
   gate = { x: 0, z: -14, open: false };
 
   legTimer = 0;
@@ -74,6 +77,8 @@ export class Game {
     this.ui = ui;
     this.ui.setSceneManager(this.world);
     this.bindUI();
+    this.setupStartScreenParallax();
+    new DevMenu(this);
   }
 
   private bindUI(): void {
@@ -99,6 +104,48 @@ export class Game {
       this.hearts = MAX_HEARTS;
       this.fuel = FUEL_MAX;
       this.goTo('spaceship_hub');
+    });
+
+    // Quick navigation buttons
+    document.querySelectorAll('.quick-nav-btn').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        const scene = (e.target as HTMLElement).getAttribute('data-scene') as SceneId;
+        this.goTo(scene);
+        this.toggleQuickNav();
+      });
+    });
+
+    document.getElementById('btn-close-nav')!.addEventListener('click', () => this.toggleQuickNav());
+  }
+
+  private toggleQuickNav(): void {
+    const quickNav = document.getElementById('quick-nav')!;
+    quickNav.classList.toggle('hidden');
+  }
+
+  private setupStartScreenParallax(): void {
+    const startScreen = document.getElementById('start-screen');
+    const startContent = document.querySelector('.start-content') as HTMLElement;
+    const titleTop = document.querySelector('.title-top') as HTMLElement;
+    const titleMain = document.querySelector('.title-main') as HTMLElement;
+
+    if (!startScreen || !startContent) return;
+
+    document.addEventListener('mousemove', (e: MouseEvent) => {
+      if (!startScreen.classList.contains('active')) return;
+
+      const centerX = window.innerWidth / 2;
+      const centerY = window.innerHeight / 2;
+      const offsetX = (e.clientX - centerX) / centerX;
+      const offsetY = (e.clientY - centerY) / centerY;
+
+      // Subtle parallax: 3-5px movement
+      const moveX = offsetX * 4;
+      const moveY = offsetY * 3;
+
+      startContent.style.transform = `translate(${moveX}px, ${moveY}px)`;
+      if (titleTop) titleTop.style.transform = `translate(${moveX * 0.6}px, ${moveY * 0.6}px)`;
+      if (titleMain) titleMain.style.transform = `translate(${moveX * 0.8}px, ${moveY * 0.8}px)`;
     });
   }
 
@@ -142,12 +189,17 @@ export class Game {
     this.ui.toggleMenu(this.paused, this.flags.orbs);
   }
 
-  private goTo(scene: SceneId): void {
+  goTo(scene: SceneId): void {
+    const fadeOverlay = document.getElementById('fade-overlay');
+    if (fadeOverlay) fadeOverlay.classList.add('fade-in');
+
     this.scene = scene;
     this.player = { x: 0, z: 0, vx: 0, vz: 0 };
     this.isSphericalWorld = false;
     this.pickups = [];
     this.hazards = [];
+    this.projectiles = [];
+    this.alienUFOs = [];
     this.gate = { x: 0, z: -14, open: false };
     this.invuln = 0;
     this.legTimer = 0;
@@ -160,6 +212,10 @@ export class Game {
     this.flags.batteriesThisHub = 0;
     this.world.setPalette(scene);
 
+    // Update location context
+    const entry = this.getLocationEntry(scene);
+    this.ui.setLocation(entry.name);
+
     if (scene === 'spaceship_hub') {
       this.mode = 'hub';
       this.fuel = FUEL_MAX;
@@ -167,12 +223,22 @@ export class Game {
       this.world.setGround(60, true);
       this.world.setWalkMode(true);
       this.setupHub('space', false);
-      this.pickups.push({
-        id: pid(),
-        x: -2,
-        z: -4,
-        kind: 'battery',
-        collected: false,
+      // Spawn varied supplies throughout the spaceship hub
+      const supplies = [
+        { x: -2, z: -4, kind: 'fuel' as const },
+        { x: 3, z: -2, kind: 'strawberry' as const },
+        { x: -4, z: 2, kind: 'metal' as const },
+        { x: 2, z: 5, kind: 'rocket' as const },
+        { x: 0, z: -6, kind: 'fuel' as const },
+      ];
+      supplies.forEach(s => {
+        this.pickups.push({
+          id: pid(),
+          x: s.x,
+          z: s.z,
+          kind: s.kind,
+          collected: false,
+        });
       });
       this.gate.open = false;
       this.ui.setMission(MISSION_TEXT.spaceship_hub ?? '');
@@ -221,6 +287,7 @@ export class Game {
           });
         }
       }
+      this.spawnAlienUFOs();
     } else if (scene === 'earth_land') {
       this.mode = 'cinematic';
       this.cinematicTimer = 4;
@@ -251,6 +318,10 @@ export class Game {
       this.ui.showEnding();
       this.audio.signal();
       this.audio.playBackgroundMusic('ending');
+      setTimeout(() => {
+        const fadeOverlay = document.getElementById('fade-overlay');
+        if (fadeOverlay) fadeOverlay.classList.remove('fade-in');
+      }, 100);
       return;
     }
 
@@ -258,6 +329,23 @@ export class Game {
     this.ui.renderHearts(this.hearts);
     this.ui.renderOrbs(this.flags.orbs, false);
     this.ui.setFuel((this.fuel / FUEL_MAX) * 100);
+
+    // Show entry screen for hub/location scenes
+    const isLocationScene = scene.startsWith('hub_') || scene === 'spaceship_hub' || scene === 'earth_walk' || scene === 'earth_land';
+    if (isLocationScene) {
+      const entry = this.getLocationEntry(scene);
+      setTimeout(() => {
+        this.ui.showEntryScene(entry.name, entry.description);
+        setTimeout(() => {
+          this.ui.hideEntryScene();
+        }, 3500);
+      }, 100);
+    }
+
+    setTimeout(() => {
+      const fadeOverlay = document.getElementById('fade-overlay');
+      if (fadeOverlay) fadeOverlay.classList.remove('fade-in');
+    }, 100);
   }
 
   private setupHub(
@@ -287,6 +375,42 @@ export class Game {
       });
     }
     this.gate = { x: 0, z: -16, open: false };
+  }
+
+  private spawnAlienUFOs(): void {
+    let ufoId = 0;
+    for (let i = 0; i < 3; i++) {
+      const x = -6 + i * 6 + (Math.random() - 0.5) * 4;
+      const z = -8 - i * 8 + (Math.random() - 0.5) * 6;
+      this.alienUFOs.push({
+        id: `ufo${ufoId++}`,
+        x,
+        y: 2 + Math.random() * 3,
+        z,
+        vx: 0,
+        vy: 0,
+        vz: 0,
+        targetX: x,
+        targetZ: z,
+        anim: Math.random() * 2 * Math.PI,
+      });
+    }
+  }
+
+  private getLocationEntry(sceneId: string): { name: string; description: string } {
+    const entries: Record<string, { name: string; description: string }> = {
+      spaceship_hub: { name: 'SPACESHIP HUB', description: 'Preparing for departure. Collect fuel and supplies.' },
+      leg_01_asteroids: { name: "APPROACHING HALLEY'S COMET", description: 'See the ancient comet ahead. Navigate through the asteroid field.' },
+      hub_halley: { name: "HALLEY'S COMET", description: 'An ancient wanderer through the cosmos. The Waterstone awaits.' },
+      leg_02_blackholes: { name: 'APPROACHING MARS', description: 'Mars grows larger on the horizon. Navigate the black hole sector.' },
+      hub_mars: { name: 'MARS', description: 'The rusty desert world. The Fire Stone lies buried within.' },
+      leg_03_solarflares: { name: 'APPROACHING THE MOON', description: 'The Moon draws near. Intense radiation ahead—move quickly.' },
+      hub_moon: { name: 'THE MOON', description: 'Silent and ancient. The Moonstone rests in shadow.' },
+      leg_04_debris: { name: 'APPROACHING EARTH', description: 'Home world in sight. Navigate the debris belt.' },
+      earth_land: { name: 'EARTH', description: 'Our home world. The final destination.' },
+      earth_walk: { name: 'EARTH SURFACE', description: 'Walking beneath clear skies. The ritual awaits.' },
+    };
+    return entries[sceneId] || { name: sceneId.toUpperCase(), description: 'Entering new territory.' };
   }
 
   private updateGoals(): void {
@@ -369,12 +493,22 @@ export class Game {
   private collect(p: Pickup): void {
     if (p.collected) return;
     p.collected = true;
-    if (p.kind === 'battery') {
+    if (p.kind === 'battery' || p.kind === 'fuel' || p.kind === 'strawberry' || p.kind === 'metal' || p.kind === 'rocket') {
       this.fuel = Math.min(FUEL_MAX, this.fuel + BATTERY_FUEL);
       this.flags.batteriesThisHub++;
       this.audio.collect();
+      const supplyNames: Record<string, string> = {
+        battery: 'Fuel cell',
+        fuel: 'Fuel canister',
+        strawberry: 'Strawberry supply',
+        metal: 'Metal pieces',
+        rocket: 'Rocket component',
+      };
+      const supplyName = supplyNames[p.kind] || 'Supply';
       if (this.scene === 'spaceship_hub' && this.flags.batteriesThisHub === 1) {
-        this.ui.showToast('Fuel cell collected — gate unlocked');
+        this.ui.showToast(`${supplyName} collected — gate unlocked`);
+      } else {
+        this.ui.showToast(`${supplyName} collected`);
       }
     } else if (p.kind === 'fragment') {
       this.speedBoostTimer = this.speedBoostDuration;
@@ -425,7 +559,7 @@ export class Game {
 
   private updateMovement(dt: number, accel: number, maxSpeed: number, friction: number): void {
     const raw = this.input.getAxis();
-    const speedBoost = this.speedBoostTimer > 0 ? 1.6 : 1.0;
+    const speedBoost = this.speedBoostTimer > 0 ? 2.0 : 1.0;
     const boostedAccel = accel * speedBoost;
     const boostedMaxSpeed = maxSpeed * speedBoost;
 
@@ -501,23 +635,27 @@ export class Game {
 
     if (leg === 'leg_01_asteroids' && this.spawnTimer > 1.8) {
       this.spawnTimer = 0;
-      const x = (Math.random() - 0.5) * 10;
-      this.hazards.push({
-        id: hid(),
-        x,
-        z: this.player.z - 28 - Math.random() * 8,
-        vx: (Math.random() - 0.5) * 0.4,
-        vz: 1.2 + Math.random() * 0.5,
-        radius: 0.5 + Math.random() * 0.4,
-        kind: 'asteroid',
-      });
+      // Spawn 2-3 asteroids per cycle for richer field
+      const asteroidCount = Math.floor(Math.random() * 2) + 2;
+      for (let i = 0; i < asteroidCount; i++) {
+        const x = (Math.random() - 0.5) * 14;
+        this.hazards.push({
+          id: hid(),
+          x,
+          z: this.player.z - 28 - Math.random() * 8,
+          vx: (Math.random() - 0.5) * 0.6,
+          vz: 1.2 + Math.random() * 0.8,
+          radius: 0.3 + Math.random() * 0.5,
+          kind: 'asteroid',
+        });
+      }
     }
 
     if (leg === 'leg_02_blackholes') {
       // fixed holes spawned in goTo
     } else if (leg === 'leg_03_solarflares') {
       this.flareCycle += dt;
-      if (this.flareCycle > 2.5) {
+      if (this.flareCycle > 3.8) {
         this.flareCycle = 0;
         this.hazards.push({
           id: hid(),
@@ -533,20 +671,24 @@ export class Game {
       }
     }
 
-    if (leg === 'leg_04_debris' && this.spawnTimer > 1.2) {
+    if (leg === 'leg_04_debris' && this.spawnTimer > 1.4) {
       this.spawnTimer = 0;
-      this.hazards.push({
-        id: hid(),
-        x: (Math.random() - 0.5) * 14,
-        z: this.player.z - 25,
-        vx: (Math.random() - 0.5) * 1.5,
-        vz: 0.8 + Math.random(),
-        radius: 0.6 + Math.random() * 0.5,
-        kind: 'debris',
-      });
+      // Spawn 2-3 debris chunks per cycle
+      const debrisCount = Math.floor(Math.random() * 2) + 2;
+      for (let i = 0; i < debrisCount; i++) {
+        this.hazards.push({
+          id: hid(),
+          x: (Math.random() - 0.5) * 16,
+          z: this.player.z - 25,
+          vx: (Math.random() - 0.5) * 2,
+          vz: 0.8 + Math.random() * 1.2,
+          radius: 0.4 + Math.random() * 0.7,
+          kind: 'debris',
+        });
+      }
     }
 
-    if (leg === 'leg_01_asteroids' && Math.random() < dt * 0.12) {
+    if (leg === 'leg_01_asteroids' && Math.random() < dt * 0.06) {
       this.pickups.push({
         id: pid(),
         x: (Math.random() - 0.5) * 10,
@@ -602,14 +744,97 @@ export class Game {
     this.hazards = this.hazards.filter((h) => !toRemove.includes(h.id));
   }
 
+  private updateAlienUFOs(dt: number): void {
+    for (const ufo of this.alienUFOs) {
+      ufo.anim += dt * 0.8;
+      const distToTarget = Math.hypot(ufo.targetX - ufo.x, ufo.targetZ - ufo.z);
+
+      if (distToTarget < 3) {
+        ufo.targetX = -8 + Math.random() * 16;
+        ufo.targetZ = -6 - Math.random() * 20;
+      }
+
+      const toTargetAngle = Math.atan2(ufo.targetZ - ufo.z, ufo.targetX - ufo.x);
+      ufo.vx += Math.cos(toTargetAngle) * 6 * dt;
+      ufo.vz += Math.sin(toTargetAngle) * 6 * dt;
+      const speed = Math.hypot(ufo.vx, ufo.vz);
+      if (speed > 4) {
+        ufo.vx = (ufo.vx / speed) * 4;
+        ufo.vz = (ufo.vz / speed) * 4;
+      }
+      ufo.vx *= 0.92;
+      ufo.vz *= 0.92;
+
+      ufo.x += ufo.vx * dt;
+      ufo.z += ufo.vz * dt;
+      ufo.y += Math.sin(ufo.anim) * 0.5 * dt;
+      ufo.y = Math.max(1, Math.min(5, ufo.y));
+    }
+  }
+
+  private spawnProjectiles(dt: number): void {
+    if (this.alienUFOs.length === 0) return;
+
+    for (const ufo of this.alienUFOs) {
+      if (Math.random() < dt * 0.12) {
+        const dx = this.player.x - ufo.x;
+        const dz = this.player.z - ufo.z;
+        const dist = Math.hypot(dx, dz);
+        if (dist > 0.1) {
+          this.projectiles.push({
+            id: `proj${this.projectiles.length}`,
+            x: ufo.x,
+            z: ufo.z,
+            vx: (dx / dist) * 8,
+            vz: (dz / dist) * 8,
+            age: 0,
+            life: 4,
+          });
+        }
+      }
+    }
+  }
+
+  private updateProjectiles(dt: number): void {
+    const toRemove: string[] = [];
+    for (const proj of this.projectiles) {
+      proj.age += dt;
+      proj.x += proj.vx * dt;
+      proj.z += proj.vz * dt;
+
+      if (proj.age >= proj.life || Math.abs(proj.x) > 20 || proj.z > 10) {
+        toRemove.push(proj.id);
+      }
+
+      const d = Math.hypot(proj.x - this.player.x, proj.z - this.player.z);
+      if (d < 1) {
+        this.hit();
+        toRemove.push(proj.id);
+      }
+    }
+    this.projectiles = this.projectiles.filter((p) => !toRemove.includes(p.id));
+  }
+
   private updateHub(dt: number): void {
-    this.updateMovement(dt, 28, 14, 0.90);
+    this.updateMovement(dt, 54, 26, 0.80);
     if (this.invuln > 0) this.invuln -= dt;
 
     this.tryPickup();
     this.checkGate();
     this.tryGate();
     this.world.setGate(this.gate.x, this.gate.z, this.gate.open);
+    this.trySpaceshipTeleport();
+  }
+
+  private trySpaceshipTeleport(): void {
+    // Check if player reaches the spaceship at (0, 5) in hub/walk scenes
+    const shipPos = { x: 0, z: 5 };
+    if (Math.hypot(this.player.x - shipPos.x, this.player.z - shipPos.z) < 2) {
+      const nextScene = NEXT_SCENE[this.scene];
+      if (nextScene && this.gate.open) {
+        this.goTo(nextScene);
+      }
+    }
   }
 
   private updateTravel(dt: number): void {
@@ -627,11 +852,14 @@ export class Game {
     }
     this.ui.setFuel((this.fuel / FUEL_MAX) * 100);
 
-    this.updateMovement(dt, 22, 11, 0.9);
+    this.updateMovement(dt, 46, 21, 0.78);
     this.player.z -= 2.5 * dt;
 
     this.spawnTravelHazards(dt);
     this.updateHazards(dt);
+    this.updateAlienUFOs(dt);
+    this.spawnProjectiles(dt);
+    this.updateProjectiles(dt);
 
     for (const p of this.pickups) {
       if (!p.collected && Math.hypot(p.x - this.player.x, p.z - this.player.z) < 1.2) {
@@ -660,13 +888,17 @@ export class Game {
   }
 
   private updateWalk(dt: number): void {
-    this.updateMovement(dt, 30, 12, 0.88);
+    this.updateMovement(dt, 58, 24, 0.76);
     const guideZ = this.walkTargetZ + 3 + Math.sin(Date.now() * 0.002) * 0.5;
     this.world.setGuideLight(0, guideZ, true);
 
     if (this.player.z < this.walkTargetZ + 5) {
       this.world.setGuideLight(0, this.walkTargetZ, true);
     }
+
+    // Check for spaceship teleport to ritual
+    this.trySpaceshipTeleport();
+
     if (this.player.z <= this.walkTargetZ + 1) {
       this.goTo('cave_ritual');
     }
@@ -688,12 +920,21 @@ export class Game {
       this.flags.ritualStep++;
       this.ritualTimer = 0;
       this.world.setSprout(0.3 + this.flags.ritualStep * 0.35);
-    } else if (this.flags.ritualStep >= 3 && this.ritualTimer > 1.5) {
+    } else if (this.flags.ritualStep === 3 && this.ritualTimer > 1.5) {
       this.ui.hideRitual();
       this.world.setSprout(1.4);
       this.ui.setSignal('Earth signal — answered', true);
       this.ui.renderOrbs(this.flags.orbs, true);
-      if (this.ritualTimer > 3) this.goTo('ending');
+
+      // Trigger the relic ritual animation
+      if (this.ritualTimer === 1.5) {
+        const finalMessage = 'What we save is never only a planet.\n\nIt is the air we share, the life we grow, the home we protect.\n\nYou have returned the elements.\nEarth awakens.';
+        this.ui.showRelicRitual(finalMessage);
+        this.ritualTimer = 100; // Prevent re-triggering
+      }
+
+      // Transition to ending after animation completes
+      if (this.ritualTimer > 16) this.goTo('ending');
     }
   }
 
@@ -735,6 +976,8 @@ export class Game {
     this.ui.setSignalStrength(this.getSignalStrength());
     this.world.syncPickups(this.pickups);
     this.world.syncHazards(this.hazards);
+    this.world.syncProjectiles(this.projectiles);
+    this.world.syncAlienUFOs(this.alienUFOs);
     this.world.updateCamera(this.player, this.legProgress);
     this.world.render();
   }

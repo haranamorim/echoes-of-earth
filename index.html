@@ -21,7 +21,27 @@
           <h1 class="title-main">EARTH<sup>®</sup></h1>
           <button id="btn-start" class="btn-start" type="button">START</button>
         </div>
-        <p class="footer-credits">Built by Haran &amp; Shreya 2026 – V1</p>
+
+        <!-- Quick navigation buttons for prototyping -->
+        <div id="quick-nav" class="quick-nav hidden">
+          <div class="quick-nav-title">Quick Navigation</div>
+          <div class="quick-nav-grid">
+            <button class="quick-nav-btn" data-scene="spaceship_hub">Spaceship Hub</button>
+            <button class="quick-nav-btn" data-scene="leg_01_asteroids">Asteroid Field</button>
+            <button class="quick-nav-btn" data-scene="hub_halley">Halley's Comet</button>
+            <button class="quick-nav-btn" data-scene="leg_02_blackholes">Black Holes</button>
+            <button class="quick-nav-btn" data-scene="hub_mars">Mars</button>
+            <button class="quick-nav-btn" data-scene="leg_03_solarflares">Solar Flares</button>
+            <button class="quick-nav-btn" data-scene="hub_moon">The Moon</button>
+            <button class="quick-nav-btn" data-scene="leg_04_debris">Debris Belt</button>
+            <button class="quick-nav-btn" data-scene="earth_land">Earth Landing</button>
+            <button class="quick-nav-btn" data-scene="earth_walk">Earth Surface</button>
+            <button class="quick-nav-btn" data-scene="cave_ritual">Ritual Cave</button>
+          </div>
+          <button id="btn-close-nav" class="quick-nav-close" type="button">Close</button>
+        </div>
+
+        <p class="footer-credits">Built by Haran &amp; Shreya 2026 – V1 [Press 'Q' for quick nav]</p>
       </div>
 
       <div id="hud" class="hidden">
@@ -136,7 +156,86 @@
         <div id="ritual-text" class="ritual-text"></div>
       </div>
 
+      <!-- Relic Ritual Animation Screen -->
+      <div id="relic-ritual" class="relic-ritual hidden">
+        <div class="ritual-stage" id="ritual-stage-1">
+          <div class="ritual-content">
+            <h2 class="ritual-title">Placing the Elements</h2>
+            <div class="relic-placement-area">
+              <div class="relic-slot-ritual" id="relic-water-ritual">
+                <div class="relic-orb water-orb"></div>
+                <span class="relic-label">Water</span>
+              </div>
+              <div class="relic-slot-ritual" id="relic-fire-ritual">
+                <div class="relic-orb fire-orb"></div>
+                <span class="relic-label">Fire</span>
+              </div>
+              <div class="relic-slot-ritual" id="relic-moon-ritual">
+                <div class="relic-orb moon-orb"></div>
+                <span class="relic-label">Moon</span>
+              </div>
+            </div>
+            <p class="ritual-subtitle">The elements converge...</p>
+          </div>
+        </div>
+
+        <div class="ritual-stage hidden" id="ritual-stage-2">
+          <div class="ritual-content">
+            <h2 class="ritual-title">Life Returns</h2>
+            <div class="plant-growth-container">
+              <div class="plant-base"></div>
+              <div class="plant-stem"></div>
+              <div class="plant-leaf leaf-1"></div>
+              <div class="plant-leaf leaf-2"></div>
+              <div class="plant-leaf leaf-3"></div>
+              <div class="plant-flower"></div>
+            </div>
+            <p class="ritual-subtitle">The world awakens...</p>
+          </div>
+        </div>
+
+        <div class="ritual-stage hidden" id="ritual-stage-3">
+          <div class="ritual-content ritual-ending">
+            <h2 class="ritual-title">What We Save</h2>
+            <p class="ritual-message" id="ritual-final-message"></p>
+            <div class="ritual-glow-line"></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="fade-overlay" class="fade-overlay"></div>
+
+      <!-- Cosmic background for transitions -->
+      <div id="cosmic-bg" class="cosmic-bg hidden">
+        <div class="cosmic-stars" id="cosmic-stars-layer"></div>
+        <div class="cosmic-nebula nebula-purple"></div>
+        <div class="cosmic-nebula nebula-blue"></div>
+        <div class="cosmic-nebula nebula-pink"></div>
+      </div>
+
+      <!-- Entry screen for locations -->
+      <div id="entry-screen" class="entry-screen hidden">
+        <div class="entry-content">
+          <h2 id="entry-location-name" class="entry-location-name"></h2>
+          <p id="entry-description" class="entry-description"></p>
+          <div class="entry-transition-indicator"></div>
+        </div>
+      </div>
+
       <div id="location-caption" class="location-caption hidden"></div>
+
+      <!-- Touch control guide for mobile -->
+      <div id="touch-guide" class="touch-guide hidden">
+        <div class="touch-guide-content">
+          <div class="touch-guide-left">
+            <span class="touch-guide-label">Move</span>
+            <div class="touch-guide-circle"></div>
+          </div>
+          <div class="touch-guide-right">
+            <span class="touch-guide-label">Menu</span>
+          </div>
+        </div>
+      </div>
     </div>
     <script type="module" src="/src/main.ts"></script>
   </body>

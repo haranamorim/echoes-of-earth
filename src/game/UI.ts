@@ -17,16 +17,29 @@ export class UI {
   readonly toast = document.getElementById('toast')!;
   readonly ritualText = document.getElementById('ritual-text')!;
   readonly canvas = document.getElementById('game-canvas') as HTMLCanvasElement;
-;
   private readonly hitFlash = document.getElementById('hit-flash')!;
   private readonly locationCaption = document.getElementById('location-caption')!;
+  private readonly touchGuide = document.getElementById('touch-guide')!;
+  private readonly cosmicBg = document.getElementById('cosmic-bg')!;
+  private readonly entryScreen = document.getElementById('entry-screen')!;
+  private readonly entryLocationName = document.getElementById('entry-location-name')!;
+  private readonly entryDescription = document.getElementById('entry-description')!;
   private lastSignalBars = -1;
   private world: SceneManager | null = null;
+  private isTouchDevice = false || navigator.maxTouchPoints > 0;
 
   constructor(world?: SceneManager) {
     this.world = world ?? null;
     this.renderHearts(MAX_HEARTS);
     this.renderOrbs({ water: false, fire: false, moon: false }, false);
+    this.detectTouchDevice();
+  }
+
+  private detectTouchDevice(): void {
+    if (navigator.maxTouchPoints > 0) {
+      this.isTouchDevice = true;
+      this.touchGuide.classList.remove('hidden');
+    }
   }
 
   setSceneManager(world: SceneManager): void {
@@ -44,6 +57,7 @@ export class UI {
     this.hud.classList.add('hidden');
     this.endingScreen.classList.add('hidden');
     this.canvas.classList.remove('hidden');
+    this.touchGuide.classList.add('hidden');
     this.setLocation('');
   }
 
@@ -54,12 +68,16 @@ export class UI {
     this.endingScreen.classList.add('hidden');
     this.canvas.classList.remove('hidden');
     this.earthSignal.classList.remove('hidden');
+    if (this.isTouchDevice) {
+      this.touchGuide.classList.remove('hidden');
+    }
     this.setSignal('Earth signal — active', false);
   }
 
   showEnding(): void {
     this.hud.classList.add('hidden');
     this.endingScreen.classList.remove('hidden');
+    this.touchGuide.classList.add('hidden');
     this.setSignal('Earth signal — answered', true);
     this.setLocation('');
   }
@@ -217,5 +235,85 @@ export class UI {
 
   hideRitual(): void {
     this.ritualOverlay.classList.add('hidden');
+  }
+
+  showEntryScene(locationName: string, description: string): void {
+    this.cosmicBg.classList.remove('hidden');
+    this.entryScreen.classList.remove('hidden');
+    this.entryLocationName.textContent = locationName;
+    this.entryDescription.textContent = description;
+    this.generateCosmicStars();
+  }
+
+  hideEntryScene(): void {
+    this.cosmicBg.classList.add('hidden');
+    this.entryScreen.classList.add('hidden');
+  }
+
+  private generateCosmicStars(): void {
+    const starsLayer = document.getElementById('cosmic-stars-layer')!;
+    starsLayer.innerHTML = '';
+
+    // Small stars (50)
+    for (let i = 0; i < 50; i++) {
+      const star = document.createElement('div');
+      star.className = 'cosmic-star cosmic-star-small';
+      star.style.left = Math.random() * 100 + '%';
+      star.style.top = Math.random() * 100 + '%';
+      star.style.animationDelay = Math.random() * 2 + 's';
+      starsLayer.appendChild(star);
+    }
+
+    // Medium stars (30)
+    for (let i = 0; i < 30; i++) {
+      const star = document.createElement('div');
+      star.className = 'cosmic-star cosmic-star-medium';
+      star.style.left = Math.random() * 100 + '%';
+      star.style.top = Math.random() * 100 + '%';
+      star.style.animationDelay = Math.random() * 2 + 's';
+      starsLayer.appendChild(star);
+    }
+
+    // Bright stars (15)
+    for (let i = 0; i < 15; i++) {
+      const star = document.createElement('div');
+      star.className = 'cosmic-star cosmic-star-bright';
+      star.style.left = Math.random() * 100 + '%';
+      star.style.top = Math.random() * 100 + '%';
+      star.style.animationDelay = Math.random() * 3 + 's';
+      starsLayer.appendChild(star);
+    }
+  }
+
+  showRelicRitual(finalMessage: string): void {
+    const relicRitual = document.getElementById('relic-ritual')!;
+    const stage1 = document.getElementById('ritual-stage-1')!;
+    const stage2 = document.getElementById('ritual-stage-2')!;
+    const stage3 = document.getElementById('ritual-stage-3')!;
+    const messageEl = document.getElementById('ritual-final-message')!;
+
+    relicRitual.classList.remove('hidden');
+    stage1.classList.remove('hidden');
+    stage2.classList.add('hidden');
+    stage3.classList.add('hidden');
+
+    messageEl.textContent = finalMessage;
+
+    // Stage 1: Relic placement (3s)
+    setTimeout(() => {
+      stage1.classList.add('hidden');
+      stage2.classList.remove('hidden');
+    }, 3000);
+
+    // Stage 2: Plant growth (5s)
+    setTimeout(() => {
+      stage2.classList.add('hidden');
+      stage3.classList.remove('hidden');
+    }, 8000);
+
+    // Stage 3: Final message (auto-hide after 6s)
+    setTimeout(() => {
+      relicRitual.classList.add('hidden');
+    }, 14000);
   }
 }
