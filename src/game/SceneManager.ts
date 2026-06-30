@@ -51,6 +51,7 @@ export class SceneManager {
   private sphereRadius = 12;
   private stars      : THREE.Points | null = null;
   private pickupMeshes  = new Map<string, THREE.Object3D>();
+  private pickupLights  = new Map<string, THREE.PointLight>();
   private hazardMeshes  = new Map<string, THREE.Object3D>();
   private gateMesh?  : THREE.Mesh;
   private guideLight?: THREE.PointLight;
@@ -366,38 +367,41 @@ export class SceneManager {
     const disc = new THREE.Mesh(
       new THREE.CylinderGeometry(0.88, 0.74, 0.22, 18, 1),
       new THREE.MeshStandardMaterial({
-        color: 0xc8d8f0, emissive: 0x2244aa, emissiveIntensity: 0.25,
-        roughness: 0.22, metalness: 0.82,
+        color: 0xf5f5f8, emissive: 0x4466ff, emissiveIntensity: 0.15,
+        roughness: 0.12, metalness: 0.88,
       }),
     );
     const dome = new THREE.Mesh(
       new THREE.SphereGeometry(0.48, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2),
       new THREE.MeshStandardMaterial({
-        color: 0x99bbdd, emissive: 0x3355aa, emissiveIntensity: 0.45,
-        roughness: 0.1, metalness: 0.3, transparent: true, opacity: 0.88,
+        color: 0xd8e8f8, emissive: 0x5577dd, emissiveIntensity: 0.3,
+        roughness: 0.05, metalness: 0.15, transparent: true, opacity: 0.85,
       }),
     );
     dome.position.y = 0.11;
     const rim = new THREE.Mesh(
       new THREE.TorusGeometry(0.86, 0.055, 4, 28),
-      new THREE.MeshStandardMaterial({ color: 0x8899cc, metalness: 0.92, roughness: 0.14 }),
+      new THREE.MeshStandardMaterial({
+        color: 0xe8e8ec, metalness: 0.96, roughness: 0.08,
+        emissive: 0x8899cc, emissiveIntensity: 0.1,
+      }),
     );
     rim.rotation.x = Math.PI / 2;
     const engGlow = new THREE.Mesh(
       new THREE.CylinderGeometry(0.28, 0.46, 0.07, 14),
-      new THREE.MeshBasicMaterial({ color: 0x88aaff, transparent: true, opacity: 0.7 }),
+      new THREE.MeshBasicMaterial({ color: 0x44ddff, transparent: true, opacity: 0.8 }),
     );
     engGlow.position.y = -0.13;
     for (let i = 0; i < 6; i++) {
       const win = new THREE.Mesh(
         new THREE.SphereGeometry(0.055, 6, 6),
-        new THREE.MeshBasicMaterial({ color: 0xffeeaa }),
+        new THREE.MeshBasicMaterial({ color: 0xfff8dd }),
       );
       const a = (i / 6) * Math.PI * 2;
       win.position.set(Math.cos(a) * 0.65, 0.05, Math.sin(a) * 0.65);
       group.add(win);
     }
-    const shipLight = new THREE.PointLight(0x6699ff, 0.85, 4);
+    const shipLight = new THREE.PointLight(0x44ddff, 1.0, 5);
     shipLight.position.y = -0.1;
     group.add(disc, dome, rim, engGlow, shipLight);
     group.scale.setScalar(0.40);
@@ -550,7 +554,7 @@ export class SceneManager {
 
   // ── Cosmic dust cloud ────────────────────────────────────────────────────
   private buildCosmicDust(): void {
-    const count = 2200;
+    const count = 3500;
     const pos = new Float32Array(count * 3);
     const col = new Float32Array(count * 3);
     for (let i = 0; i < count; i++) {
@@ -569,7 +573,7 @@ export class SceneManager {
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
     this.cosmicDust = new THREE.Points(geo, new THREE.PointsMaterial({
-      size: 0.045, transparent: true, opacity: 0.28,
+      size: 0.06, transparent: true, opacity: 0.42,
       vertexColors: true, sizeAttenuation: true,
     }));
     this.startScene.add(this.cosmicDust);
@@ -751,7 +755,7 @@ export class SceneManager {
     // Shooting stars — spawn and update
     if (t > this.nextShootingStarT) {
       this.spawnShootingStar();
-      this.nextShootingStarT = t + 1.8 + Math.random() * 3.5;
+      this.nextShootingStarT = t + 1.2 + Math.random() * 2.8;
     }
     for (let i = this.shootingStars.length - 1; i >= 0; i--) {
       const s = this.shootingStars[i];
@@ -792,44 +796,47 @@ export class SceneManager {
   // ════════════════════════════════════════════════════════════════════════
 
   private buildShip(): void {
-    // Main disc hull
+    // Main disc hull — white metallic
     const disc = new THREE.Mesh(
       new THREE.CylinderGeometry(0.88, 0.74, 0.22, 18, 1),
       new THREE.MeshStandardMaterial({
-        color: 0xc8d8f0, emissive: 0x2244aa, emissiveIntensity: 0.22,
-        roughness: 0.22, metalness: 0.82,
+        color: 0xf5f5f8, emissive: 0x4466ff, emissiveIntensity: 0.12,
+        roughness: 0.12, metalness: 0.88,
       }),
     );
 
-    // Dome on top — half sphere
+    // Dome on top — light gray glass with subtle cyan tint
     const dome = new THREE.Mesh(
       new THREE.SphereGeometry(0.48, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2),
       new THREE.MeshStandardMaterial({
-        color: 0x99bbdd, emissive: 0x3355aa, emissiveIntensity: 0.4,
-        roughness: 0.1, metalness: 0.3, transparent: true, opacity: 0.88,
+        color: 0xd8e8f8, emissive: 0x5577dd, emissiveIntensity: 0.25,
+        roughness: 0.05, metalness: 0.15, transparent: true, opacity: 0.85,
       }),
     );
     dome.position.y = 0.11;
 
-    // Equatorial rim ring
+    // Equatorial rim ring — polished chrome
     const rim = new THREE.Mesh(
       new THREE.TorusGeometry(0.86, 0.055, 4, 28),
-      new THREE.MeshStandardMaterial({ color: 0x8899cc, metalness: 0.92, roughness: 0.14 }),
+      new THREE.MeshStandardMaterial({
+        color: 0xe8e8ec, metalness: 0.96, roughness: 0.08,
+        emissive: 0x8899cc, emissiveIntensity: 0.08,
+      }),
     );
     rim.rotation.x = Math.PI / 2;
 
-    // Engine glow underneath
+    // Engine glow underneath — bright cyan
     const glow = new THREE.Mesh(
       new THREE.CylinderGeometry(0.28, 0.46, 0.07, 14),
-      new THREE.MeshBasicMaterial({ color: 0x88aaff, transparent: true, opacity: 0.65 }),
+      new THREE.MeshBasicMaterial({ color: 0x44ddff, transparent: true, opacity: 0.75 }),
     );
     glow.position.y = -0.13;
 
-    // 6 window lights around rim
+    // 6 window lights around rim — warm white
     for (let i = 0; i < 6; i++) {
       const win = new THREE.Mesh(
         new THREE.SphereGeometry(0.055, 6, 6),
-        new THREE.MeshBasicMaterial({ color: 0xffeeaa }),
+        new THREE.MeshBasicMaterial({ color: 0xfff8dd }),
       );
       const a = (i / 6) * Math.PI * 2;
       win.position.set(Math.cos(a) * 0.65, 0.05, Math.sin(a) * 0.65);
@@ -1515,6 +1522,14 @@ export class SceneManager {
         mesh = this.createPickupMesh(p);
         this.pickupMeshes.set(p.id, mesh);
         this.scene.add(mesh);
+
+        // Add glow light for orbs
+        if (p.kind === 'orb') {
+          const lightColor = p.orbType === 'water' ? 0x2299ff : p.orbType === 'fire' ? 0xff8800 : 0x9933ff;
+          const light = new THREE.PointLight(lightColor, 1.2, 8);
+          this.pickupLights.set(p.id, light);
+          this.scene.add(light);
+        }
       }
 
       // For spherical worlds, place pickup on sphere surface
@@ -1534,9 +1549,22 @@ export class SceneManager {
 
       mesh.visible = true;
       if (p.kind === 'orb') mesh.rotation.y = this.animT * 0.6;
+
+      // Update light position for orbs
+      const light = this.pickupLights.get(p.id);
+      if (light) {
+        light.position.copy(mesh.position);
+      }
     }
     for (const [id, mesh] of this.pickupMeshes) {
-      if (!alive.has(id)) mesh.visible = false;
+      if (!alive.has(id)) {
+        mesh.visible = false;
+        const light = this.pickupLights.get(id);
+        if (light) {
+          this.scene.remove(light);
+          this.pickupLights.delete(id);
+        }
+      }
     }
   }
 

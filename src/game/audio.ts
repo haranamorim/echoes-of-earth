@@ -49,6 +49,14 @@ export class AudioManager {
     setTimeout(() => this.tone(784, 0.3, 'triangle', 0.08), 100);
   }
 
+  gateUnlock(): void {
+    // Ethereal shimmer: ascending harmonic sweep
+    this.tone(740, 0.4, 'sine', 0.06);
+    setTimeout(() => this.tone(988, 0.4, 'sine', 0.07), 100);
+    setTimeout(() => this.tone(1480, 0.5, 'sine', 0.08), 200);
+    setTimeout(() => this.tone(1975, 0.6, 'sine', 0.06), 350);
+  }
+
   ritual(kind: 'water' | 'fire' | 'moon'): void {
     const map = { water: 392, fire: 294, moon: 523 };
     this.tone(map[kind], 0.5, 'sine', 0.1);

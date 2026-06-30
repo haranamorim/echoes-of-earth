@@ -3,7 +3,6 @@ import {
   BATTERIES_REQUIRED,
   BATTERY_FUEL,
   CHECKPOINT,
-  FRAGMENT_FUEL,
   FUEL_DRAIN_PER_SEC,
   FUEL_MAX,
   HUB_ORB,
@@ -65,6 +64,8 @@ export class Game {
   fuelSpawnTimer = 0;
   flareCycle = 0;
   fuelLowWarned = false;
+  speedBoostTimer = 0;
+  speedBoostDuration = 4;
 
   private last = performance.now();
 
@@ -153,6 +154,7 @@ export class Game {
     this.fuelSpawnTimer = 0;
     this.flareCycle = 0;
     this.fuelLowWarned = false;
+    this.speedBoostTimer = 0;
     this.flags.batteriesThisHub = 0;
     this.world.setPalette(scene);
 
@@ -372,8 +374,9 @@ export class Game {
         this.ui.showToast('Fuel cell collected — gate unlocked');
       }
     } else if (p.kind === 'fragment') {
-      this.fuel = Math.min(FUEL_MAX, this.fuel + FRAGMENT_FUEL);
+      this.speedBoostTimer = this.speedBoostDuration;
       this.audio.collect();
+      this.ui.showToast('Speed Boost activated!');
     } else if (p.kind === 'orb' && p.orbType) {
       this.flags.orbs[p.orbType] = true;
       this.audio.orb();
@@ -393,7 +396,7 @@ export class Game {
     if (this.flags.batteriesThisHub >= battRequired && hasOrb) {
       if (!this.gate.open) {
         this.gate.open = true;
-        this.audio.gate();
+        this.audio.gateUnlock();
         this.ui.showToast('Departure gate unlocked');
       }
     }
@@ -419,19 +422,22 @@ export class Game {
 
   private updateMovement(dt: number, accel: number, maxSpeed: number, friction: number): void {
     const raw = this.input.getAxis();
+    const speedBoost = this.speedBoostTimer > 0 ? 1.6 : 1.0;
+    const boostedAccel = accel * speedBoost;
+    const boostedMaxSpeed = maxSpeed * speedBoost;
 
     if (this.isSphericalWorld) {
-      this.updateSphericalMovement(dt, accel, maxSpeed, friction, raw);
+      this.updateSphericalMovement(dt, boostedAccel, boostedMaxSpeed, friction, raw);
     } else {
       // Flat world movement
       // X-axis boosted 2.1× for snappier left/right feel
       // Y-axis (forward) boosted 1.4× for faster forward movement
-      this.player.vx += raw.x * accel * 2.1 * dt;
-      this.player.vz += raw.y * accel * 1.4 * dt;
+      this.player.vx += raw.x * boostedAccel * 2.1 * dt;
+      this.player.vz += raw.y * boostedAccel * 1.4 * dt;
       const speed = Math.hypot(this.player.vx, this.player.vz);
       const fwdSpeed = Math.abs(this.player.vz);
-      const fwdMaxSpeed = maxSpeed * (fwdSpeed > 0.1 ? 1.35 : 1.0);
-      const clampedMax = Math.max(maxSpeed, fwdMaxSpeed);
+      const fwdMaxSpeed = boostedMaxSpeed * (fwdSpeed > 0.1 ? 1.35 : 1.0);
+      const clampedMax = Math.max(boostedMaxSpeed, fwdMaxSpeed);
       if (speed > clampedMax) {
         this.player.vx = (this.player.vx / speed) * clampedMax;
         this.player.vz = (this.player.vz / speed) * clampedMax;
@@ -720,6 +726,7 @@ export class Game {
     else if (this.mode === 'walk') this.updateWalk(dt);
     else if (this.mode === 'ritual') this.updateRitual(dt);
 
+    if (this.speedBoostTimer > 0) this.speedBoostTimer -= dt;
     if (this.invuln > 0) this.world.setHitFlash(this.invuln);
 
     this.ui.setSignalStrength(this.getSignalStrength());
