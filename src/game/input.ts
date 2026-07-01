@@ -108,4 +108,8 @@ export class Input {
     }
     return { x, y };
   }
+
+  isBoosting(): boolean {
+    return this.isDown('ShiftLeft') || this.isDown('ShiftRight');
+  }
 }

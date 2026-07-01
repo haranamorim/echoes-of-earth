@@ -710,7 +710,8 @@ export class Game {
 
   private updateMovement(dt: number, accel: number, maxSpeed: number, friction: number): void {
     const raw = this.input.getAxis();
-    const speedBoost = this.speedBoostTimer > 0 ? 2.0 : 1.0;
+    const isBoosting = this.input.isBoosting() || this.speedBoostTimer > 0;
+    const speedBoost = isBoosting ? 2.0 : 1.0;
     const boostedAccel = accel * speedBoost;
     const boostedMaxSpeed = maxSpeed * speedBoost;
 

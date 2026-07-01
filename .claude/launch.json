@@ -3,10 +3,10 @@
   "configurations": [
     {
       "name": "echoes-of-earth",
-      "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "dev"],
-      "port": 5173,
-      "autoPort": true
+      "runtimeExecutable": "python3",
+      "runtimeArgs": ["-m", "http.server", "8889", "--directory", "dist"],
+      "port": 8889,
+      "autoPort": false
     }
   ]
 }
