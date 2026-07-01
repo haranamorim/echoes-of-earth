@@ -52,7 +52,7 @@ export class AudioManager {
     // Fade in the new track
     const steps = 20;
     let step = 0;
-    const targetVolume = 0.4;
+    const targetVolume = 0.2; // 20% volume
     const interval = setInterval(() => {
       step++;
       audio.volume = (step / steps) * targetVolume;
