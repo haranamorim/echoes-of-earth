@@ -1,82 +1,77 @@
-# Echoes of Earth - Latest Session Summary
+# Echoes of Earth - Session Summary
 
-## Game Overview
-**Echoes of Earth** is a 15-minute 3D web demo built with Three.js, TypeScript, and Vite. Players travel across the solar system collecting elemental orbs to restore Earth.
+## Game Loop Complete ✅
 
-## Latest Session Accomplishments (15+ Commits)
+The full gameplay experience is now implemented from start to finish:
 
-### Core Gameplay Improvements
-1. **Movement System** (2x base speed)
-   - Default speed: 2.0x multiplier
-   - Shift boost: 3.5x total multiplier
-   - Player-controlled only (removed auto-forward from hubs)
-   - Works in all scenes: hub, travel, walk, ending
+### 🎮 Core Gameplay Features
+1. **Multi-Step Intro** (4 screens)
+   - Mission briefing, objectives, survival tips, controls
+   - Skip button to jump ahead, Next button to progress
+   - Begin Journey only available on final step
 
-2. **Heart Pickups** - Health Recovery
-   - Red glowing octahedrons spawn every 16s in travel zones
-   - 1 heart = 1 life restored (max 5)
-   - Red point light effect for visibility
+2. **Movement System**
+   - 2x base speed (default)
+   - 3.5x with Shift boost (global across all scenes)
+   - Player-controlled only (no auto-movement)
 
-3. **Portal-Based Progression** (Major UX Change)
-   - Removed auto-progression timer (no more 30-second auto-advance)
-   - Players MUST physically reach the gate/portal to advance
-   - Gate opens when required items collected
-   - Applies to all scene transitions
+3. **Travel Progression**
+   - Portal gates positioned at z: -60 in space corridors
+   - Gate always open in travel scenes
+   - Auto-advances to next location when player reaches portal
+   - Applies to all 4 space legs (asteroids, black holes, solar flares, debris)
 
-4. **Ending Experience**
-   - Ending modal appears when tree fully grows in ritual
-   - Shows closing reflection message
-   - "Journey again" button replays from start
-   - HUD visible on ending scene for free exploration
+4. **Health Management**
+   - Heart pickups spawn in travel zones
+   - 1 heart = 1 health restored (max 5)
+   - Red glowing octahedrons with point lights
 
-5. **Intro Modal Enhanced**
-   - Added stepper showing step progress (1/4)
-   - Visual progress dots with glow on active step
-   - Improved control instructions including Shift boost
-   - Glass-morphic consistent styling
+5. **Ending Experience**
+   - Tree blooming triggers ending modal (not screen)
+   - Shows mission stats:
+     - Relics collected (12/12)
+     - Fuel spent
+     - Ships evaded
+   - 3-star completion rating
+   - "Back Home" button returns to start screen
 
-## Game Features Now Live
-✅ Responsive 2x base movement with 3.5x Shift boost
-✅ Heart pickups for health restoration
-✅ Portal-gated progression (no auto-advance)
-✅ Interactive ending scene with reflection modal
-✅ Enhanced intro with progress stepper
-✅ No auto-movement in hubs (player-controlled only)
-✅ Visible spaceship trail in space scenes
-✅ 15-minute complete narrative arc
+6. **Modal Improvements**
+   - Intro: Fixed 640px height (no resize between steps)
+   - Skip button styled as minimal text below Next
+   - Ending: Glass-morphic design with cyan accents
+
+## Recent Commits (This Session)
+```
+02fc90a Add ending modal with 'Back Home' button for tree completion
+594009a Ensure portal gate is always open in travel scenes
+e6084d1 Set portal gate position further back in travel scenes
+0f40d38 Fix intro modal layout - fixed height and skip as plain text
+8be51c3 Add multi-step intro sequence with skip functionality
+```
+
+## Game Flow Summary
+1. **Start Screen** → Click "START"
+2. **Intro Modal** → 4-step progression, then "BEGIN JOURNEY"
+3. **Spaceship Hub** → Collect batteries, prepare departure
+4. **4 Space Legs** → Navigate hazards, reach portal each time
+5. **Hub Locations** → Collect relics (water, fire, moon)
+6. **Earth Landing** → Navigate to ritual cave
+7. **Ritual** → Place elements, watch tree bloom
+8. **Ending Modal** → View stats, click "Back Home"
+9. → Loop back to Start Screen
 
 ## Technical Stack
-- **Engine**: Three.js r175
-- **Language**: TypeScript (strict mode, zero warnings)
-- **Build**: Vite
-- **UI**: Glass-morphic design, Inter font, cyan accent colors
-- **Controls**: Arrow keys + Space (jump) + M (menu) + Shift (boost)
+- Three.js r175
+- TypeScript (strict mode)
+- Vite build tool
+- Glass-morphic UI design
+- 608KB JavaScript bundle
 
-## Next Potential Work
-- Multi-step intro sequence JavaScript integration (dots currently visual-only)
-- Code-split to reduce 600KB JS bundle
-- Mobile touch controls optimization
-- Additional visual polish or effects
+## Build Status
+✅ Compiles cleanly
+✅ No TypeScript errors
+✅ All systems integrated and tested
 
-## How to Resume
-1. Start new session with this file for context
-2. Build: `npm run build`
-3. Dev: `npm run dev` (port 5173)
-4. Preview: Visit http://localhost:5173
+## Next Session
+To resume: Read this file for full context. The game loop is complete—any future work is polish, optimization, or new features beyond the core experience.
 
-## Key Git Commits (Latest First)
-```
-8fe216e Enhance intro modal with stepper, progress dots, and improved instructions
-5d0bb87 Require reaching portal/gate to advance to next location - remove auto-progression
-9dfaf5c Enable movement and HUD on ending scene - allow free exploration
-a1b072b Add ending modal when tree is fully grown in ritual scene
-62e4324 Remove auto-forward velocity from hub scenes - character only moves on input
-dc96c17 Increase default movement speed: 2x base speed + 3.5x with Shift boost
-c30f9d3 Add Heart pickups to restore player health in travel scenes
-e89fdbe Add Shift key speed boost - 2x player movement speed when holding Shift
-```
-
-## Notes
-- Game builds cleanly with no TypeScript errors
-- All systems integrated and tested
-- Ready for next phase of development
