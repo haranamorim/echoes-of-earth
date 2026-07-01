@@ -130,6 +130,7 @@ export class Game {
     document.getElementById('btn-intro-next')!.addEventListener('click', () => this.advanceIntroStep());
     document.getElementById('btn-intro-skip')!.addEventListener('click', () => this.skipIntro());
     document.getElementById('btn-replay')!.addEventListener('click', () => this.replay());
+    document.getElementById('btn-ending-home')!.addEventListener('click', () => this.goHome());
     document.getElementById('btn-menu')!.addEventListener('click', () => this.toggleMenu());
     document.getElementById('btn-mute')!.addEventListener('click', () => this.toggleMute());
     // Both close-button and Resume button close the menu
@@ -275,6 +276,23 @@ export class Game {
   }
 
   replay(): void {
+    this.flags = {
+      orbs: { water: false, fire: false, moon: false },
+      batteriesThisHub: 0,
+      ritualStep: 0,
+      landingHits: 0,
+    };
+    this.hearts = MAX_HEARTS;
+    this.fuel = FUEL_MAX;
+    this.ui.showStart();
+    this.scene = 'start_screen';
+    this.mode = 'menu';
+    this.ui.endingScreen.classList.add('hidden');
+    this.audio.playBackgroundMusic(SOUNDTRACK.startScreen);
+  }
+
+  private goHome(): void {
+    document.getElementById('ending-modal')!.classList.add('hidden');
     this.flags = {
       orbs: { water: false, fire: false, moon: false },
       batteriesThisHub: 0,
@@ -1199,7 +1217,7 @@ export class Game {
 
       // Show the ending modal with closing reflection when tree is fully grown
       if (this.ritualTimer > 3.5 && !this.relicModalShowing) {
-        this.ui.showEnding();
+        this.ui.showEndingModal();
       }
 
       // Transition to ending after animation completes

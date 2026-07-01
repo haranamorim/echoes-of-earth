@@ -222,6 +222,48 @@
 
       <div id="toast" class="toast hidden"></div>
 
+      <!-- Ending modal - shown when tree fully blooms -->
+      <div id="ending-modal" class="overlay ending-overlay hidden">
+        <div class="ending-modal-panel">
+          <div class="ending-modal-header">
+            <div class="mission-badge">✦ MISSION COMPLETE</div>
+          </div>
+
+          <h2 class="ending-modal-title">Earth Revived.</h2>
+
+          <p class="ending-modal-story">
+            The relics are restored. What your forefathers could not fix, you carried across the void and finished.
+          </p>
+
+          <p class="ending-modal-reflection">
+            Earth breathes again. The signal has gone quiet — because it no longer needs to call.
+          </p>
+
+          <div class="ending-modal-stats">
+            <div class="stat-item">
+              <div class="stat-label">Relics Collected</div>
+              <div class="stat-value" id="ending-stat-relics">12 / 12</div>
+            </div>
+            <div class="stat-item">
+              <div class="stat-label">Fuel Spent</div>
+              <div class="stat-value" id="ending-stat-fuel">4,820 u</div>
+            </div>
+            <div class="stat-item">
+              <div class="stat-label">Ships Evaded</div>
+              <div class="stat-value" id="ending-stat-ships">39</div>
+            </div>
+          </div>
+
+          <div class="ending-modal-stars">
+            <span class="star filled">★</span>
+            <span class="star filled">★</span>
+            <span class="star filled">★</span>
+          </div>
+
+          <button id="btn-ending-home" class="btn-start ending-home-btn" type="button">Back Home</button>
+        </div>
+      </div>
+
       <div id="ending-screen" class="screen hidden">
         <div class="ending-content glass-panel">
           <p class="ending-primary">You brought the elements home.<br />The Earth can breathe again — because you chose to return.</p>

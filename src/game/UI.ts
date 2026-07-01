@@ -5,6 +5,7 @@ export class UI {
   readonly startScreen = document.getElementById('start-screen')!;
   readonly hud = document.getElementById('hud')!;
   readonly endingScreen = document.getElementById('ending-screen')!;
+  readonly endingModal = document.getElementById('ending-modal')!;
   readonly menuOverlay = document.getElementById('menu-overlay')!;
   readonly ritualOverlay = document.getElementById('ritual-overlay')!;
   readonly fuelBar = document.getElementById('fuel-bar')!;
@@ -77,6 +78,14 @@ export class UI {
   showEnding(): void {
     this.hud.classList.add('hidden');
     this.endingScreen.classList.remove('hidden');
+    this.touchGuide.classList.add('hidden');
+    this.setSignal('Earth signal — answered', true);
+    this.setLocation('');
+  }
+
+  showEndingModal(): void {
+    this.hud.classList.add('hidden');
+    this.endingModal.classList.remove('hidden');
     this.touchGuide.classList.add('hidden');
     this.setSignal('Earth signal — answered', true);
     this.setLocation('');
