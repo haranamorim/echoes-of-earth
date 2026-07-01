@@ -599,10 +599,19 @@ export class Game {
     const playerRadius = 0.3;
 
     for (const obstacle of this.world.obstacles) {
+      // For 3D obstacles (like ice spikes on spheres), calculate 3D distance
+      // Project player 2D position to approximate 3D position
+      const playerY = 0;
       const obsX = obstacle.mesh.position.x;
+      const obsY = obstacle.mesh.position.y;
       const obsZ = obstacle.mesh.position.z;
+
+      // Calculate 3D distance from player to obstacle
+      const dx = this.player.x - obsX;
+      const dy = playerY - obsY;
+      const dz = this.player.z - obsZ;
+      const dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
       const minDist = playerRadius + obstacle.radius;
-      const dist = Math.hypot(this.player.x - obsX, this.player.z - obsZ);
 
       if (dist < minDist) {
         // Revert to last valid position
