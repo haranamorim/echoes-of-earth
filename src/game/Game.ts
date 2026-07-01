@@ -1233,10 +1233,6 @@ export class Game {
       this.world.renderStart(now / 1000);
       return;
     }
-    if (this.scene === 'ending') {
-      this.world.render();
-      return;
-    }
 
     if (this.relicModalShowing) {
       this.world.renderRelicModal(now / 1000);
