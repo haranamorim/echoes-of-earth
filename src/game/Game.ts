@@ -498,7 +498,7 @@ export class Game {
         this.pickups.push({
           id: pid(),
           x: 0,
-          z: -15,
+          z: -19,
           kind: 'orb',
           orbType: 'earth',
           collected: false,
