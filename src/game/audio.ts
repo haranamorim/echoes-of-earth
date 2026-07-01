@@ -11,6 +11,7 @@ export class AudioManager {
   private ctx: AudioContext | null = null;
   private backgroundMusic: HTMLAudioElement | null = null;
   private currentTrack: SoundtrackId | null = null;
+  private isMuted = false;
 
   private ensure(): AudioContext {
     if (!this.ctx) this.ctx = new AudioContext();
@@ -70,6 +71,18 @@ export class AudioManager {
     if (this.backgroundMusic) {
       this.fadeOutMusic();
     }
+  }
+
+  toggleMute(): boolean {
+    this.isMuted = !this.isMuted;
+    if (this.backgroundMusic) {
+      this.backgroundMusic.volume = this.isMuted ? 0 : 0.2;
+    }
+    return this.isMuted;
+  }
+
+  isMusicMuted(): boolean {
+    return this.isMuted;
   }
 
   private fadeOutMusic(): void {

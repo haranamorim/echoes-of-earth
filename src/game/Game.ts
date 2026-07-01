@@ -126,6 +126,7 @@ export class Game {
     document.getElementById('btn-start')!.addEventListener('click', () => this.startGame());
     document.getElementById('btn-replay')!.addEventListener('click', () => this.replay());
     document.getElementById('btn-menu')!.addEventListener('click', () => this.toggleMenu());
+    document.getElementById('btn-mute')!.addEventListener('click', () => this.toggleMute());
     // Both close-button and Resume button close the menu
     document.getElementById('btn-resume')!.addEventListener('click',  () => this.closeMenu());
     document.getElementById('btn-resume2')!.addEventListener('click', () => this.closeMenu());
@@ -228,6 +229,17 @@ export class Game {
       this.updateGoals();
     }
     this.ui.toggleMenu(this.paused, this.flags.orbs);
+  }
+
+  private toggleMute(): void {
+    const isMuted = this.audio.toggleMute();
+    const btn = document.getElementById('btn-mute') as HTMLButtonElement;
+    if (btn) {
+      const icon = btn.querySelector('.mute-icon') as HTMLElement;
+      if (icon) {
+        icon.textContent = isMuted ? '🔇' : '🔊';
+      }
+    }
   }
 
   goTo(scene: SceneId): void {
