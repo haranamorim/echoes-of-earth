@@ -399,6 +399,7 @@ export class Game {
       this.world.setGround(120, false);
       this.world.setWalkMode(false);
       this.hearts = MAX_HEARTS;
+      this.gate = { x: 0, z: -60, open: false };
       this.ui.setMission('Navigate the corridor. Survive 30 seconds.');
       const legNames: Record<string, string> = {
         leg_01_asteroids: 'Asteroid Field',
