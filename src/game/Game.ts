@@ -1092,15 +1092,8 @@ export class Game {
 
     if (this.invuln > 0) this.invuln -= dt;
 
-    if (this.legTimer >= LEG_DURATION) {
-      const next = NEXT_SCENE[this.scene];
-      if (next) {
-        if (this.scene === 'leg_04_debris' && this.flags.landingHits <= 1) {
-          this.ui.showToast('Gentle landing');
-        }
-        this.goTo(next);
-      }
-    }
+    // Check if player reached the gate/portal to advance to next location
+    this.tryGate();
   }
 
   private updateWalk(dt: number): void {
