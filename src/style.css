@@ -525,6 +525,44 @@ body,
   animation: fade-in 0.4s ease;
 }
 
+.intro-header {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.8rem;
+  margin-bottom: 0.5rem;
+}
+
+.intro-stepper {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: rgba(136, 221, 255, 0.75);
+  padding: 0.4rem 0.9rem;
+  background: rgba(68, 221, 255, 0.08);
+  border: 1px solid rgba(68, 221, 255, 0.15);
+}
+
+.intro-dots {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.intro-dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: rgba(136, 221, 255, 0.25);
+  transition: all 0.3s ease;
+}
+
+.intro-dot.active {
+  background: rgba(136, 221, 255, 0.9);
+  box-shadow: 0 0 8px rgba(136, 221, 255, 0.5);
+  width: 0.7rem;
+  height: 0.7rem;
+}
+
 .intro-tag {
   font-size: 0.68rem;
   font-weight: 700;
