@@ -44,23 +44,6 @@
         <p class="footer-credits">Built by Haran &amp; Shreya 2026 – V1 [Press 'Q' for quick nav]</p>
       </div>
 
-      <!-- Mission briefing — shown right after START -->
-      <div id="mission-briefing" class="mission-briefing hidden" role="dialog" aria-labelledby="briefing-title">
-        <div class="mission-briefing-panel glass-panel">
-          <div class="briefing-signal">
-            <span class="signal-dot"></span>
-            <span id="briefing-title" class="briefing-title">Signal origin: Earth</span>
-          </div>
-          <div class="briefing-body">
-            <p id="briefing-line-1" class="briefing-line"></p>
-            <p id="briefing-line-2" class="briefing-line"></p>
-          </div>
-          <p id="briefing-transmission" class="briefing-transmission"></p>
-          <p id="briefing-journey" class="briefing-journey"></p>
-          <button id="btn-briefing-continue" class="btn-briefing" type="button">Answer the signal</button>
-        </div>
-      </div>
-
       <div id="hud" class="hidden">
         <div class="hud-top">
           <div class="hud-left glass-pill">
@@ -101,7 +84,7 @@
 
           <div class="menu-card">
             <span class="menu-card-label">Instructions</span>
-            <p class="menu-instructions" id="menu-instructions-text">Arrow keys to move. Space for menu. Collect fuel and Orbs. Avoid hazards — 5 hits max per leg.</p>
+            <p class="menu-instructions">Arrow keys to move. Space for menu. Collect fuel and Orbs. Avoid hazards — 5 hits max per leg.</p>
           </div>
 
           <div class="menu-card">
@@ -165,10 +148,7 @@
             This was your first step. <strong>Keep going.</strong>
           </p>
           <p class="ending-thanks">Thank you for playing <em>Echoes of Earth</em>.</p>
-          <div class="ending-actions">
-            <button id="btn-ending-replay" class="replay-link" type="button">Start over</button>
-            <button id="btn-ending-home" class="home-link" type="button">Back to Home</button>
-          </div>
+          <button id="btn-replay" class="replay-link" type="button">Journey again</button>
         </div>
       </div>
 

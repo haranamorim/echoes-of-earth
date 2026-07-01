@@ -23,18 +23,6 @@ export const ORB_COLORS = {
   moon: 0xaaffcc,
 };
 
-/** Mission briefing shown right after START — BUILD_SPEC §7 / story-and-ending.md */
-export const INTRO_BRIEFING = {
-  title: 'Signal origin: Earth',
-  lines: [
-    'You never walked on Earth. But something there is still calling you home.',
-    'Collect the Orbs. Gather fuel. Answer the signal.',
-  ],
-  transmission: 'A transmission crossed the silence — weak, but alive.',
-  journey: 'Water. Fire. Moonlight. Then — home.',
-  cta: 'Answer the signal',
-};
-
 export const MISSION_TEXT: Partial<Record<SceneId, string>> = {
   spaceship_hub: 'Answer the Earth signal. Reach Halley Comet.',
   hub_halley: 'Collect the Waterstone. Gather fuel. Continue to Mars.',

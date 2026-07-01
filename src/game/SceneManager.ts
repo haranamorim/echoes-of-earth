@@ -127,11 +127,6 @@ export class SceneManager {
   private spaceship: THREE.Group | null = null;
   private teleportBeam: THREE.Mesh | null = null;
 
-  // ── Earth bloom transformation ─────────────────────────────────────────────
-  private earthBloomTrees: THREE.Mesh[] = [];
-  private earthBloomButterflies: THREE.Mesh[] = [];
-  private bloomActive = false;
-
   // ── Constructor ─────────────────────────────────────────────────────────
   constructor(canvas: HTMLCanvasElement) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
@@ -1262,99 +1257,40 @@ export class SceneManager {
       }
 
     } else if (theme === 'halley') {
-      // Heavily cratered icy comet surface (inspired by realistic crater imagery)
-      const darkIce = new THREE.MeshStandardMaterial({ color: 0x445566, emissive: 0x1a2a3a, emissiveIntensity: 0.2, roughness: 0.9, flatShading: true });
-      const brightIce = new THREE.MeshStandardMaterial({ color: 0xbbddff, emissive: 0x7799cc, emissiveIntensity: 0.3, roughness: 0.3, flatShading: true });
-      const snowIce = new THREE.MeshStandardMaterial({ color: 0xddeeFF, emissive: 0x99bbdd, emissiveIntensity: 0.25, roughness: 0.4, flatShading: true });
-
-      // 25+ large and medium craters with multi-layered rims and dark floors
-      for (let i = 0; i < 28; i++) {
-        const angle = (rng() * Math.PI * 2);
-        const radius = 4 + rng() * 8;
-        const x = Math.cos(angle) * radius;
-        const z = Math.sin(angle) * radius - 10;
-        const craterRadius = 0.4 + rng() * 1.2;
-
-        // Outer bright crater rim (snow-covered)
-        const rimOuter = new THREE.Mesh(
-          new THREE.TorusGeometry(craterRadius, craterRadius * 0.3, 8, 20),
-          snowIce,
-        );
-        rimOuter.position.set(x, 0.2, z);
-        rimOuter.lookAt(x * 1.1, 0.2, z * 1.1);
-        g.add(rimOuter);
-
-        // Mid-tone crater rim (icy)
-        const rimMid = new THREE.Mesh(
-          new THREE.TorusGeometry(craterRadius * 0.75, craterRadius * 0.2, 6, 16),
-          brightIce,
-        );
-        rimMid.position.set(x, 0.1, z);
-        rimMid.lookAt(x * 1.1, 0.1, z * 1.1);
-        g.add(rimMid);
-
-        // Dark crater floor
-        const floor = new THREE.Mesh(
-          new THREE.SphereGeometry(craterRadius * 0.6, 6, 6),
-          darkIce,
-        );
-        floor.scale.setScalar(0.85);
-        floor.position.set(x, -0.3, z);
-        g.add(floor);
-      }
-
-      // Ice spire formations (sharp crystal peaks)
-      const spirePositions = [
-        [-6,-8],[-3,-5],[2,-12],[5,-9],[0,-15],[4,-4],[-7,-15],[6,-14],[-4,-10],[3,-8],
-      ] as Array<[number,number]>;
-      spirePositions.forEach(([x, z]) => {
-        const h = 0.6 + rng() * 1.5;
-        const spike = new THREE.Mesh(
-          new THREE.ConeGeometry(0.08 + rng() * 0.12, h, 3, 1),
-          snowIce,
-        );
-        spike.position.set(x, h / 2, z);
-        spike.rotation.z = rng() * 0.4;
-        g.add(spike);
+      // Dense ice crystal forest
+      const iceMat = new THREE.MeshStandardMaterial({ color: 0x99ccee, emissive: 0x224466, emissiveIntensity: 0.35, roughness: 0.15, flatShading: true });
+      const goldIce = new THREE.MeshStandardMaterial({ color: 0xaaddff, emissive: 0x3366aa, emissiveIntensity: 0.5, roughness: 0.1, flatShading: true });
+      const positions = [
+        [-7,0,-9],[-5,0,-13],[-3,0,-8],[-1,0,-11],[1,0,-9],[3,0,-14],[5,0,-10],[7,0,-8],
+        [-6,0,-6],[-4,0,-16],[4,0,-16],[6,0,-6],[0,0,-17],[2,0,-7],[-2,0,-7],
+      ] as Array<[number,number,number]>;
+      positions.forEach(([x,,z], i) => {
+        const h = 0.5 + rng() * 2.0;
+        const spike = new THREE.Mesh(new THREE.ConeGeometry(0.1 + rng() * 0.12, h, 4 + (i % 2), 1), i % 4 === 0 ? goldIce : iceMat);
+        spike.position.set(x + rng() * 0.4, h / 2, z + rng() * 0.4);
+        // Side shard
+        const shard = new THREE.Mesh(new THREE.ConeGeometry(0.05, h * 0.6, 3, 1), iceMat);
+        shard.position.set(x + 0.3 + rng() * 0.3, h * 0.3, z + 0.2);
+        shard.rotation.z = 0.35 + rng() * 0.3;
+        g.add(spike, shard);
       });
-
-      // Ice ridges and mountain chains
-      for (let i = 0; i < 6; i++) {
-        const ridge = new THREE.Mesh(
-          new THREE.BoxGeometry(1.5 + rng() * 1.2, 0.3 + rng() * 0.5, 0.25),
-          brightIce,
+      // Hexagonal ice platforms at various z depths
+      for (let i = 0; i < 4; i++) {
+        const hex = new THREE.Mesh(
+          new THREE.CylinderGeometry(1.2 + i * 0.4, 1.3 + i * 0.4, 0.12, 6, 1),
+          new THREE.MeshStandardMaterial({ color: 0x88bbdd, emissive: 0x224466, emissiveIntensity: 0.18, transparent: true, opacity: 0.75, flatShading: true }),
         );
-        ridge.position.set(-7 + i * 2.5, 0.3 + rng() * 0.3, -6 - i * 1.5);
-        ridge.rotation.z = rng() * 0.3;
-        g.add(ridge);
+        hex.position.set(-5 + i * 3.2, -0.2, -7 - i * 2.5);
+        g.add(hex);
       }
-
-      // Frozen dust and snow patches
-      for (let i = 0; i < 15; i++) {
-        const snowPatch = new THREE.Mesh(
-          new THREE.SphereGeometry(0.3 + rng() * 0.6, 4, 4),
-          new THREE.MeshStandardMaterial({
-            color: 0xddeeff,
-            transparent: true,
-            opacity: 0.6 + rng() * 0.3,
-            roughness: 0.95,
-            flatShading: true,
-          }),
-        );
-        snowPatch.position.set((rng() - 0.5) * 14, 0.1 + rng() * 0.2, -5 - rng() * 12);
-        g.add(snowPatch);
-      }
-
-      // Scattered ice boulders
-      for (let i = 0; i < 12; i++) {
-        const boulder = new THREE.Mesh(
-          new THREE.IcosahedronGeometry(0.1 + rng() * 0.3, 1),
-          brightIce,
-        );
-        boulder.position.set((rng() - 0.5) * 14, 0.05 + rng() * 0.1, -5 - rng() * 12);
-        boulder.rotation.set(rng() * Math.PI, rng() * Math.PI, rng() * Math.PI);
-        g.add(boulder);
-      }
+      // Icy arch
+      const arch = new THREE.Mesh(
+        new THREE.TorusGeometry(2.8, 0.14, 5, 12, Math.PI),
+        new THREE.MeshStandardMaterial({ color: 0xbbddff, emissive: 0x3366cc, emissiveIntensity: 0.3, flatShading: true }),
+      );
+      arch.rotation.z = Math.PI;
+      arch.position.set(0, 2.8, -14);
+      g.add(arch);
 
     } else if (theme === 'mars') {
       const stoneMat = new THREE.MeshStandardMaterial({ color: 0xaa4422, emissive: 0x661100, emissiveIntensity: 0.12, roughness: 0.9, flatShading: true });
@@ -2971,99 +2907,5 @@ export class SceneManager {
     this.landingGate.add(gateLight);
 
     this.scene.add(this.landingGate);
-  }
-
-  startEarthBloom(): void {
-    this.bloomActive = true;
-    this.earthBloomTrees = [];
-    this.earthBloomButterflies = [];
-
-    // Spawn new trees that will grow in
-    for (let i = 0; i < 12; i++) {
-      const angle = (Math.random() * Math.PI * 2);
-      const radius = 5 + Math.random() * 15;
-      const x = Math.cos(angle) * radius;
-      const z = Math.sin(angle) * radius;
-
-      // Tree trunk
-      const trunkGeo = new THREE.CylinderGeometry(0.15, 0.2, 2, 6);
-      const trunkMat = new THREE.MeshStandardMaterial({ color: 0x5a4a2a, roughness: 0.9 });
-      const trunk = new THREE.Mesh(trunkGeo, trunkMat);
-      trunk.position.set(x, 0, z);
-      trunk.scale.y = 0;
-      this.scene.add(trunk);
-      this.earthBloomTrees.push(trunk);
-
-      // Tree canopy
-      const canopyGeo = new THREE.SphereGeometry(0.8, 8, 8);
-      const canopyMat = new THREE.MeshStandardMaterial({ color: 0x22aa44, emissive: 0x11cc55, emissiveIntensity: 0.3 });
-      const canopy = new THREE.Mesh(canopyGeo, canopyMat);
-      canopy.position.set(x, 1.2, z);
-      canopy.scale.set(0, 0, 0);
-      this.scene.add(canopy);
-      this.earthBloomTrees.push(canopy);
-    }
-
-    // Spawn butterflies
-    for (let i = 0; i < 8; i++) {
-      const x = (Math.random() - 0.5) * 30;
-      const z = (Math.random() - 0.5) * 30;
-      const y = 1 + Math.random() * 2;
-
-      const butterflyGeo = new THREE.BoxGeometry(0.3, 0.2, 0.1);
-      const butterflyMat = new THREE.MeshStandardMaterial({
-        color: 0xff88cc + Math.floor(Math.random() * 0x003300),
-        emissive: 0xff66bb,
-        emissiveIntensity: 0.4,
-      });
-      const butterfly = new THREE.Mesh(butterflyGeo, butterflyMat);
-      butterfly.position.set(x, y, z);
-      butterfly.scale.set(0, 0, 0);
-      (butterfly as any).bloomPhase = Math.random() * Math.PI * 2;
-      this.scene.add(butterfly);
-      this.earthBloomButterflies.push(butterfly);
-    }
-  }
-
-  updateEarthBloom(progress: number): void {
-    if (!this.bloomActive) return;
-
-    // Animate ground color transition: brown (#654321) → green (#22aa44)
-    if (this.ground && this.ground.material instanceof THREE.MeshStandardMaterial) {
-      const brown = new THREE.Color(0x654321);
-      const green = new THREE.Color(0x22aa44);
-      const transitionColor = brown.clone().lerp(green, progress);
-      this.ground.material.color.copy(transitionColor);
-      this.ground.material.emissive.copy(transitionColor.clone().multiplyScalar(0.2));
-    }
-
-    // Grow trees in stages
-    const treeGrowth = Math.max(0, (progress - 0.1) / 0.3); // Starts at 10%, finishes at 40%
-    for (let i = 0; i < this.earthBloomTrees.length; i += 2) {
-      const trunk = this.earthBloomTrees[i];
-      const canopy = this.earthBloomTrees[i + 1];
-      trunk.scale.y = Math.min(1, treeGrowth * 1.5);
-      canopy.scale.set(
-        Math.min(1, treeGrowth),
-        Math.min(1, treeGrowth),
-        Math.min(1, treeGrowth)
-      );
-    }
-
-    // Animate butterflies: fade in and flutter
-    const butterflyStart = 0.3; // Start appearing at 30%
-    const butterflyPhase = Math.max(0, (progress - butterflyStart) / 0.5);
-    for (const butterfly of this.earthBloomButterflies) {
-      butterfly.scale.set(
-        Math.min(1, butterflyPhase),
-        Math.min(1, butterflyPhase),
-        Math.min(1, butterflyPhase)
-      );
-      // Fluttering motion
-      (butterfly as any).bloomPhase += 0.05;
-      const phase = (butterfly as any).bloomPhase;
-      butterfly.position.y += Math.sin(phase) * 0.01;
-      butterfly.rotation.y = phase * 2;
-    }
   }
 }
