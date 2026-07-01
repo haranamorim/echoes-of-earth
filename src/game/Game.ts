@@ -1007,6 +1007,8 @@ export class Game {
     const oldX = this.player.x;
     const oldZ = this.player.z;
     this.updateMovement(dt, 54, 26, 0.80);
+    // Auto-advance forward towards the spaceship
+    this.player.z -= 1.5 * dt;
     this.checkCollisions(oldX, oldZ);
     if (this.invuln > 0) this.invuln -= dt;
 
@@ -1078,6 +1080,8 @@ export class Game {
     const oldX = this.player.x;
     const oldZ = this.player.z;
     this.updateMovement(dt, 58, 24, 0.76);
+    // Auto-advance forward towards the ritual cave
+    this.player.z -= 2.0 * dt;
     this.checkCollisions(oldX, oldZ);
     const guideZ = this.walkTargetZ + 3 + Math.sin(Date.now() * 0.002) * 0.5;
     this.world.setGuideLight(0, guideZ, true);
