@@ -1697,9 +1697,10 @@ export class SceneManager {
       mars: { baseCol: [0.9, 0.55, 0.35], accentCol: [0.8, 0.4, 0.2], detailFn: (x, _y, z) => Math.sin(x * 0.5 + z * 0.3) * 0.4 },
       moon: { baseCol: [0.85, 0.85, 0.9], accentCol: [0.6, 0.6, 0.7], detailFn: (x, _y, z) => Math.sin(x * 0.6) * Math.cos(z * 0.4) * 0.35 },
       earth: { baseCol: [0.35, 0.32, 0.28], accentCol: [0.25, 0.22, 0.18], detailFn: (x, _y, z) => Math.sin(x * 0.45) * 0.25 + Math.cos(z * 0.38) * 0.2 },
+      cave: { baseCol: [0.2, 0.18, 0.16], accentCol: [0.12, 0.1, 0.08], detailFn: (x, _y, z) => Math.sin(x * 0.6) * 0.3 + Math.cos(z * 0.5) * 0.25 },
     };
 
-    const key = sceneId.includes('halley') ? 'halley' : sceneId.includes('mars') ? 'mars' : sceneId.includes('moon') ? 'moon' : 'earth';
+    const key = sceneId.includes('halley') ? 'halley' : sceneId.includes('mars') ? 'mars' : sceneId.includes('moon') ? 'moon' : sceneId.includes('cave') ? 'cave' : 'earth';
     const theme = themes[key] || themes.earth;
 
     for (let i = 0; i < pos.count; i++) {
@@ -2140,6 +2141,115 @@ export class SceneManager {
         rubble.rotation.set(rng() * Math.PI, rng() * Math.PI, rng() * Math.PI);
         this.scene.add(rubble);
       }
+    } else if (theme === 'cave') {
+      // Mystical cave with stalactites and stalagmites
+      // Stalactites from ceiling
+      for (let i = 0; i < 25; i++) {
+        const lon = rng() * Math.PI * 2;
+        const x = Math.cos(lon) * (10 + rng() * 2);
+        const z = Math.sin(lon) * (10 + rng() * 2);
+        const stalactiteLength = 2 + rng() * 2;
+
+        const stalactite = new THREE.Mesh(
+          new THREE.ConeGeometry(0.15 + rng() * 0.1, stalactiteLength, 8, 1),
+          new THREE.MeshStandardMaterial({
+            color: 0x3a3a42 + Math.floor(rng() * 0x1a1a1a),
+            roughness: 0.95,
+            flatShading: true
+          }),
+        );
+        stalactite.castShadow = true;
+        stalactite.receiveShadow = true;
+        stalactite.position.set(x, 11 - stalactiteLength * 0.5, z);
+        this.scene.add(stalactite);
+      }
+
+      // Stalagmites from ground
+      for (let i = 0; i < 20; i++) {
+        const lon = rng() * Math.PI * 2;
+        const x = Math.cos(lon) * (8 + rng() * 3);
+        const z = Math.sin(lon) * (8 + rng() * 3);
+        const stalagmiteLength = 1.5 + rng() * 1.8;
+
+        const stalagmite = new THREE.Mesh(
+          new THREE.ConeGeometry(0.12 + rng() * 0.08, stalagmiteLength, 6, 1),
+          new THREE.MeshStandardMaterial({
+            color: 0x4a4a52 + Math.floor(rng() * 0x1a1a1a),
+            roughness: 0.92,
+            flatShading: true
+          }),
+        );
+        stalagmite.castShadow = true;
+        stalagmite.receiveShadow = true;
+        stalagmite.rotation.z = Math.PI;
+        stalagmite.position.set(x, -11 + stalagmiteLength * 0.5, z);
+        this.scene.add(stalagmite);
+      }
+
+      // Stone altar in center
+      const altarBase = new THREE.Mesh(
+        new THREE.CylinderGeometry(1.2, 1.4, 0.6, 8),
+        new THREE.MeshStandardMaterial({
+          color: 0x5a5a62,
+          roughness: 0.85,
+          flatShading: true
+        }),
+      );
+      altarBase.castShadow = true;
+      altarBase.receiveShadow = true;
+      altarBase.position.y = -0.3;
+      this.scene.add(altarBase);
+
+      // Altar platform top
+      const altarTop = new THREE.Mesh(
+        new THREE.CylinderGeometry(1.0, 1.0, 0.3, 8),
+        new THREE.MeshStandardMaterial({
+          color: 0x6a6a72,
+          roughness: 0.8,
+          flatShading: true,
+          emissive: 0x444450,
+          emissiveIntensity: 0.15
+        }),
+      );
+      altarTop.castShadow = true;
+      altarTop.receiveShadow = true;
+      altarTop.position.y = 0.15;
+      this.scene.add(altarTop);
+
+      // Glowing crystals around altar
+      const crystalColors = [0x7744ff, 0x44ff99, 0xffaa44];
+      for (let i = 0; i < 6; i++) {
+        const angle = (i / 6) * Math.PI * 2;
+        const crystalX = Math.cos(angle) * 1.8;
+        const crystalZ = Math.sin(angle) * 1.8;
+
+        const crystal = new THREE.Mesh(
+          new THREE.OctahedronGeometry(0.25, 1),
+          new THREE.MeshStandardMaterial({
+            color: crystalColors[i % 3],
+            emissive: crystalColors[i % 3],
+            emissiveIntensity: 0.6,
+            roughness: 0.3,
+            metalness: 0.4,
+            flatShading: true
+          }),
+        );
+        crystal.castShadow = true;
+        crystal.receiveShadow = true;
+        crystal.position.set(crystalX, 0.5, crystalZ);
+        crystal.scale.y *= 1.5;
+        this.scene.add(crystal);
+      }
+
+      // Overhead light source (creating dramatic cave lighting)
+      const caveLight = new THREE.SpotLight(0xffffdd, 1.5, 50, Math.PI * 0.3, 0.5, 1.5);
+      caveLight.position.set(0, 9, 0);
+      caveLight.target.position.set(0, 0, 0);
+      caveLight.castShadow = true;
+      caveLight.shadow.mapSize.width = 2048;
+      caveLight.shadow.mapSize.height = 2048;
+      this.scene.add(caveLight);
+      this.scene.add(caveLight.target);
     }
   }
 
@@ -2716,22 +2826,124 @@ export class SceneManager {
       this.sprout = new THREE.Group();
       const stem = new THREE.Mesh(
         new THREE.CylinderGeometry(0.05, 0.08, 0.4, 8),
-        new THREE.MeshStandardMaterial({ color: 0x3a5a30 }),
+        new THREE.MeshStandardMaterial({ color: 0x3a5a30, flatShading: true }),
       );
+      stem.castShadow = true;
+      stem.receiveShadow = true;
       stem.position.y = 0.2;
+      this.sprout.add(stem);
+
+      // Main leaf
       const leaf = new THREE.Mesh(
         new THREE.SphereGeometry(0.2, 8, 8),
-        new THREE.MeshStandardMaterial({ color: 0x55cc66, emissive: 0x224422, emissiveIntensity: 0.3 }),
+        new THREE.MeshStandardMaterial({
+          color: 0x55cc66,
+          emissive: 0x224422,
+          emissiveIntensity: 0.3,
+          flatShading: true
+        }),
       );
+      leaf.castShadow = true;
+      leaf.receiveShadow = true;
       leaf.position.y = 0.45;
       leaf.name = 'leaf';
-      this.sprout.add(stem, leaf);
+      this.sprout.add(leaf);
+
+      // Side leaves (appear with growth)
+      for (let i = 0; i < 3; i++) {
+        const sideLeaf = new THREE.Mesh(
+          new THREE.SphereGeometry(0.12, 6, 6),
+          new THREE.MeshStandardMaterial({
+            color: 0x44bb55 + Math.floor(Math.random() * 0x1a1a1a),
+            emissive: 0x1a4a1a,
+            emissiveIntensity: 0.25,
+            flatShading: true
+          }),
+        );
+        sideLeaf.castShadow = true;
+        sideLeaf.receiveShadow = true;
+        const angle = (i / 3) * Math.PI * 2;
+        sideLeaf.position.set(Math.cos(angle) * 0.15, 0.3, Math.sin(angle) * 0.15);
+        sideLeaf.userData.minScale = 0.4; // Only appear after 40% growth
+        sideLeaf.name = `sideLeaf${i}`;
+        this.sprout.add(sideLeaf);
+      }
+
+      // Flowers (appear at high growth)
+      for (let i = 0; i < 4; i++) {
+        const flower = new THREE.Mesh(
+          new THREE.IcosahedronGeometry(0.08, 1),
+          new THREE.MeshStandardMaterial({
+            color: [0xff6b9d, 0xffaa00, 0xff6b35, 0xffa500][i],
+            emissive: [0xff6b9d, 0xffaa00, 0xff6b35, 0xffa500][i],
+            emissiveIntensity: 0,
+            metalness: 0.3,
+            roughness: 0.4,
+            flatShading: true
+          }),
+        );
+        flower.castShadow = true;
+        flower.receiveShadow = true;
+        const angle = (i / 4) * Math.PI * 2 + 0.3;
+        flower.position.set(Math.cos(angle) * 0.25, 0.55, Math.sin(angle) * 0.25);
+        flower.userData.minScale = 0.7; // Only appear after 70% growth
+        flower.name = `flower${i}`;
+        this.sprout.add(flower);
+      }
+
+      // Glow aura
+      const glowGeo = new THREE.SphereGeometry(0.4, 16, 16);
+      const glowMat = new THREE.MeshBasicMaterial({
+        color: 0x88ff88,
+        transparent: true,
+        opacity: 0,
+        side: THREE.BackSide,
+        depthWrite: false
+      });
+      const glow = new THREE.Mesh(glowGeo, glowMat);
+      glow.name = 'glow';
+      glow.scale.setScalar(1.2);
+      this.sprout.add(glow);
+
       this.scene.add(this.sprout);
     }
+
     this.sprout.scale.setScalar(Math.max(0.3, scale));
+
+    // Update materials based on growth stage
     const leaf = this.sprout.getObjectByName('leaf') as THREE.Mesh;
-    if (leaf) {
-      (leaf.material as THREE.MeshStandardMaterial).emissiveIntensity = 0.3 + scale * 0.7;
+    if (leaf && leaf.material instanceof THREE.MeshStandardMaterial) {
+      (leaf.material).emissiveIntensity = 0.3 + scale * 0.7;
+    }
+
+    // Show/hide side leaves and flowers based on scale
+    for (let i = 0; i < 3; i++) {
+      const sideLeaf = this.sprout.getObjectByName(`sideLeaf${i}`) as THREE.Mesh;
+      if (sideLeaf) {
+        sideLeaf.visible = scale >= (sideLeaf.userData.minScale || 0);
+        if (sideLeaf.material instanceof THREE.MeshStandardMaterial) {
+          sideLeaf.material.emissiveIntensity = scale < 0.7 ? 0.15 : 0.35;
+        }
+      }
+    }
+
+    for (let i = 0; i < 4; i++) {
+      const flower = this.sprout.getObjectByName(`flower${i}`) as THREE.Mesh;
+      if (flower) {
+        flower.visible = scale >= (flower.userData.minScale || 0);
+        if (flower.material instanceof THREE.MeshStandardMaterial) {
+          flower.material.emissiveIntensity = scale >= 0.7 ? (0.3 + (scale - 0.7) * 2) : 0;
+        }
+      }
+    }
+
+    // Update glow aura
+    const glow = this.sprout.getObjectByName('glow') as THREE.Mesh;
+    if (glow && glow.material instanceof THREE.MeshBasicMaterial) {
+      glow.material.opacity = Math.max(0, (scale - 0.5) * 0.6); // Glow appears at 50%
+      if (scale >= 0.7) {
+        glow.material.color.setHex(0xffff88); // Yellow glow at high growth
+      }
     }
   }
 
