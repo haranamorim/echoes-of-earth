@@ -2571,7 +2571,7 @@ export class SceneManager {
         });
         const mesh = new THREE.Mesh(this.trailRingGeo, mat);
         mesh.rotation.x = Math.PI / 2;
-        mesh.position.set(player.x, 0.08, player.z);
+        mesh.position.set(player.x, 0.08 + jumpHeight, player.z);
         this.scene.add(mesh);
         this.shipTrail.push({ mat, mesh, age: 0 });
       }
