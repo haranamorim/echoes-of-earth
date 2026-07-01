@@ -1148,11 +1148,9 @@ export class Game {
       this.ui.setSignal('Earth signal — answered', true);
       this.ui.renderOrbs(this.flags.orbs, true);
 
-      // Trigger the relic ritual animation
-      if (this.ritualTimer === 1.5) {
-        const finalMessage = 'What we save is never only a planet.\n\nIt is the air we share, the life we grow, the home we protect.\n\nYou have returned the elements.\nEarth awakens.';
-        this.ui.showRelicRitual(finalMessage);
-        this.ritualTimer = 100; // Prevent re-triggering
+      // Show the ending modal with closing reflection when tree is fully grown
+      if (this.ritualTimer > 3.5 && !this.relicModalShowing) {
+        this.ui.showEnding();
       }
 
       // Transition to ending after animation completes
