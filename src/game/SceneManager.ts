@@ -52,6 +52,7 @@ export class SceneManager {
   private stars      : THREE.Points | null = null;
   private pickupMeshes  = new Map<string, THREE.Object3D>();
   private pickupLights  = new Map<string, THREE.PointLight>();
+  private pickupSparkles = new Map<string, THREE.Group>();
   private hazardMeshes  = new Map<string, THREE.Object3D>();
   private gateMesh?  : THREE.Mesh;
   private guideLight?: THREE.PointLight;
@@ -1117,6 +1118,9 @@ export class SceneManager {
       this.scene.remove(this.teleportBeam);
       this.teleportBeam = null;
     }
+    if (sceneId !== 'cave_ritual') {
+      this.clearSprout();
+    }
 
     this.clearObstacles();
 
@@ -1699,8 +1703,8 @@ export class SceneManager {
     });
   }
 
-  renderRelicPreviews(t: number, collected: { water: boolean; fire: boolean; moon: boolean }): void {
-    const types: Array<'water' | 'fire' | 'moon'> = ['water', 'fire', 'moon'];
+  renderRelicPreviews(t: number, collected: { water: boolean; fire: boolean; moon: boolean; earth: boolean }): void {
+    const types: Array<'water' | 'fire' | 'moon' | 'earth'> = ['water', 'fire', 'moon', 'earth'];
     this.relicPrevRenderers.forEach((renderer, i) => {
       if (!collected[types[i]]) return;
       this.relicPrevMeshes[i].rotation.y = t * 1.15;
@@ -1713,9 +1717,9 @@ export class SceneManager {
     if (this.endingRelicInited) return;
     this.endingRelicInited = true;
 
-    const orbTypes: Array<'water' | 'fire' | 'moon'> = ['water', 'fire', 'moon'];
+    const orbTypes: Array<'water' | 'fire' | 'moon' | 'earth'> = ['water', 'fire', 'moon', 'earth'];
 
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < 4; i++) {
       const canvas = document.getElementById(`ending-relic-canvas-${orbTypes[i]}`) as HTMLCanvasElement;
       if (!canvas) continue;
 
@@ -1755,7 +1759,7 @@ export class SceneManager {
     });
   }
 
-  renderRelicPreview(canvas: HTMLCanvasElement, orbType: 'water' | 'fire' | 'moon'): void {
+  renderRelicPreview(canvas: HTMLCanvasElement, orbType: 'water' | 'fire' | 'moon' | 'earth'): void {
     const w = canvas.clientWidth || 80;
     const h = canvas.clientHeight || 80;
 
@@ -1782,7 +1786,7 @@ export class SceneManager {
     renderer.render(scene, cam);
   }
 
-  initRelicModal(type: 'water' | 'fire' | 'moon'): void {
+  initRelicModal(type: 'water' | 'fire' | 'moon' | 'earth'): void {
     const canvas = document.getElementById('relic-modal-canvas') as HTMLCanvasElement | null;
     if (!canvas) return;
 
@@ -2607,9 +2611,9 @@ export class SceneManager {
         this.pickupMeshes.set(p.id, mesh);
         this.scene.add(mesh);
 
-        // Add glow light for orbs and hearts
+        // Add glow light for orbs, hearts, and fuel pickups
         if (p.kind === 'orb') {
-          const lightColor = p.orbType === 'water' ? 0x2299ff : p.orbType === 'fire' ? 0xff8800 : 0x9933ff;
+          const lightColor = p.orbType === 'water' ? 0x2299ff : p.orbType === 'fire' ? 0xff8800 : p.orbType === 'earth' ? 0x66cc88 : 0x9933ff;
           const light = new THREE.PointLight(lightColor, 1.2, 8);
           this.pickupLights.set(p.id, light);
           this.scene.add(light);
@@ -2617,6 +2621,24 @@ export class SceneManager {
           const light = new THREE.PointLight(0xff3355, 0.9, 6);
           this.pickupLights.set(p.id, light);
           this.scene.add(light);
+        } else if (p.kind === 'battery' || p.kind === 'fuel') {
+          const light = new THREE.PointLight(0x44ddff, 0.8, 7);
+          this.pickupLights.set(p.id, light);
+          this.scene.add(light);
+
+          // Create sparkle effect for fuel/battery
+          const sparkleGroup = new THREE.Group();
+          for (let i = 0; i < 8; i++) {
+            const sparkle = new THREE.Mesh(
+              new THREE.OctahedronGeometry(0.05, 0),
+              new THREE.MeshBasicMaterial({ color: 0x44ddff, transparent: true, opacity: 0.8 })
+            );
+            sparkle.userData.angle = (i / 8) * Math.PI * 2;
+            sparkle.userData.radius = 0.4;
+            sparkleGroup.add(sparkle);
+          }
+          this.pickupSparkles.set(p.id, sparkleGroup);
+          this.scene.add(sparkleGroup);
         }
       }
 
@@ -2636,10 +2658,24 @@ export class SceneManager {
       mesh.visible = true;
       if (p.kind === 'orb') mesh.rotation.y = this.animT * 0.6;
 
-      // Update light position for orbs
+      // Update light position and sparkles for orbs and fuel pickups
       const light = this.pickupLights.get(p.id);
       if (light) {
         light.position.copy(mesh.position);
+      }
+
+      // Animate sparkles around fuel/battery pickups
+      const sparkleGroup = this.pickupSparkles.get(p.id);
+      if (sparkleGroup) {
+        sparkleGroup.position.copy(mesh.position);
+        for (let i = 0; i < sparkleGroup.children.length; i++) {
+          const sparkle = sparkleGroup.children[i];
+          const angle = sparkle.userData.angle + this.animT * 2.0;
+          const radius = sparkle.userData.radius;
+          sparkle.position.x = Math.cos(angle) * radius;
+          sparkle.position.z = Math.sin(angle) * radius;
+          sparkle.position.y = Math.sin(this.animT * 3.0 + i * 0.5) * 0.15;
+        }
       }
     }
     for (const [id, mesh] of this.pickupMeshes) {
@@ -2649,6 +2685,11 @@ export class SceneManager {
         if (light) {
           this.scene.remove(light);
           this.pickupLights.delete(id);
+        }
+        const sparkles = this.pickupSparkles.get(id);
+        if (sparkles) {
+          this.scene.remove(sparkles);
+          this.pickupSparkles.delete(id);
         }
       }
     }
@@ -2681,7 +2722,7 @@ export class SceneManager {
     return mesh;
   }
 
-  private buildRelic(orbType: 'water' | 'fire' | 'moon'): THREE.Group {
+  private buildRelic(orbType: 'water' | 'fire' | 'moon' | 'earth'): THREE.Group {
     const g = new THREE.Group();
     const gold = new THREE.MeshStandardMaterial({
       color: 0xffd060, emissive: 0xaa8800, emissiveIntensity: 0.3,
@@ -2749,8 +2790,8 @@ export class SceneManager {
       baseTip.position.y = -0.58;
       g.add(base, baseTip);
 
-    } else {
-      // ── Purple faceted gem in low-poly ring with ribbon knots ── (moon)
+    } else if (orbType === 'moon') {
+      // ── Purple faceted gem in low-poly ring with ribbon knots ──
       const gem = new THREE.Mesh(
         new THREE.IcosahedronGeometry(0.30, 0),
         new THREE.MeshStandardMaterial({
@@ -2781,6 +2822,43 @@ export class SceneManager {
       rib2.position.set(-0.32, -0.72, 0);
       rib2.rotation.z = -0.3;
       g.add(rib1, rib2);
+
+    } else {
+      // ── Green leafy orb with gold vine frame ── (earth)
+      const gem = new THREE.Mesh(
+        new THREE.IcosahedronGeometry(0.28, 0),
+        new THREE.MeshStandardMaterial({
+          color: 0x66cc88, emissive: 0x44aa66, emissiveIntensity: 0.5,
+          roughness: 0.18, metalness: 0.1, flatShading: true,
+        }),
+      );
+      g.add(gem);
+
+      // Vine-like gold frame wrapping around
+      const vine = new THREE.Mesh(new THREE.TorusGeometry(0.48, 0.048, 4, 12), gold);
+      vine.rotation.x = Math.PI * 0.25;
+      vine.rotation.z = Math.PI * 0.15;
+      g.add(vine);
+
+      // 6 small leaf-like protrusions
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2;
+        const leafGeo = new THREE.ConeGeometry(0.08, 0.20, 3, 1);
+        const leafMat = new THREE.MeshStandardMaterial({
+          color: 0x55bb77, emissive: 0x449966, emissiveIntensity: 0.4,
+          roughness: 0.2, flatShading: true,
+        });
+        const leaf = new THREE.Mesh(leafGeo, leafMat);
+        leaf.position.set(Math.cos(a) * 0.42, 0, Math.sin(a) * 0.42);
+        leaf.rotation.z = a + Math.PI / 2;
+        leaf.rotation.y = Math.sin(a) * 0.3;
+        g.add(leaf);
+      }
+
+      // Bottom acorn-like base
+      const base = new THREE.Mesh(new THREE.SphereGeometry(0.15, 4, 4), gold);
+      base.position.y = -0.50;
+      g.add(base);
     }
 
     return g;

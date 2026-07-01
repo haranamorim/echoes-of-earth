@@ -20,7 +20,7 @@ export interface Pickup {
   x: number;
   z: number;
   kind: 'battery' | 'fragment' | 'orb' | 'strawberry' | 'metal' | 'fuel' | 'rocket' | 'heart';
-  orbType?: 'water' | 'fire' | 'moon';
+  orbType?: 'water' | 'fire' | 'moon' | 'earth';
   collected: boolean;
 }
 
@@ -43,7 +43,7 @@ export interface Gate {
 }
 
 export interface GameFlags {
-  orbs: { water: boolean; fire: boolean; moon: boolean };
+  orbs: { water: boolean; fire: boolean; moon: boolean; earth: boolean };
   batteriesThisHub: number;
   ritualStep: number;
   landingHits: number;

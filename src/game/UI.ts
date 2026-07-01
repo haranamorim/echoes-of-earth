@@ -173,7 +173,7 @@ export class UI {
     });
   }
 
-  showRelicModal(type: 'water' | 'fire' | 'moon'): void {
+  showRelicModal(type: 'water' | 'fire' | 'moon' | 'earth'): void {
     const DATA = {
       water: {
         tag: 'WATERSTONE · HALLEY\'S COMET',
@@ -195,6 +195,13 @@ export class UI {
         color: '#9933ff',
         stat: '136 coastal cities\nsubmerged by 2048',
         message: 'The Moon\'s gravity keeps Earth\'s axial tilt stable at 23.5°. When tidal patterns broke, so did the rhythms governing ocean life for billions of years. Carved from lunar regolith — this stone remembers the tide.',
+      },
+      earth: {
+        tag: 'EARTH RELIC · RESTORED',
+        name: 'Earth Essence',
+        color: '#66cc88',
+        stat: '1 planet\nredeemed',
+        message: 'What your forefathers could not fix, you carried across the void and finished. This fragment of your homeworld holds the essence of what was lost — and what can be regained. Life returns.',
       },
     };
     const d = DATA[type];

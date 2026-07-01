@@ -51,7 +51,7 @@ export class Game {
   hearts = MAX_HEARTS;
   fuel = FUEL_MAX;
   flags: GameFlags = {
-    orbs: { water: false, fire: false, moon: false },
+    orbs: { water: false, fire: false, moon: false, earth: false },
     batteriesThisHub: 0,
     ritualStep: 0,
     landingHits: 0,
@@ -176,7 +176,7 @@ export class Game {
   }
 
   private resetGameState(): void {
-    this.flags = { orbs: { water: false, fire: false, moon: false }, batteriesThisHub: 0, ritualStep: 0, landingHits: 0 };
+    this.flags = { orbs: { water: false, fire: false, moon: false, earth: false }, batteriesThisHub: 0, ritualStep: 0, landingHits: 0 };
     this.hearts = MAX_HEARTS;
     this.fuel = FUEL_MAX;
   }
@@ -493,6 +493,17 @@ export class Game {
       this.walkTargetZ = -22;
       this.ui.setMission(MISSION_TEXT.earth_walk ?? '');
       this.ui.setLocation('Earth Surface');
+      // Spawn earth relic
+      if (!this.flags.orbs.earth) {
+        this.pickups.push({
+          id: pid(),
+          x: 0,
+          z: -15,
+          kind: 'orb',
+          orbType: 'earth',
+          collected: false,
+        });
+      }
     } else if (scene === 'cave_ritual') {
       this.mode = 'ritual';
       this.ritualTimer = 0;
@@ -545,7 +556,7 @@ export class Game {
   private setupHub(
     _theme: string,
     withOrb: boolean,
-    orbType?: 'water' | 'fire' | 'moon',
+    orbType?: 'water' | 'fire' | 'moon' | 'earth',
   ): void {
     for (let i = 0; i < BATTERIES_REQUIRED; i++) {
       this.pickups.push({
@@ -733,8 +744,8 @@ export class Game {
   private checkGate(): void {
     const orbNeeded = HUB_ORB[this.scene as SceneId];
     const hasOrb = !orbNeeded || this.flags.orbs[orbNeeded];
-    const battRequired = this.scene === 'spaceship_hub' ? 1 : BATTERIES_REQUIRED;
-    if (this.flags.batteriesThisHub >= battRequired && hasOrb) {
+
+    if (hasOrb) {
       if (!this.gate.open) {
         this.gate.open = true;
         this.audio.gateUnlock();

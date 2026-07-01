@@ -21,6 +21,7 @@ export const ORB_COLORS = {
   water: 0x44aaff,
   fire: 0xff6633,
   moon: 0xaaffcc,
+  earth: 0x66cc88,
 };
 
 export const MISSION_TEXT: Partial<Record<SceneId, string>> = {
@@ -32,10 +33,11 @@ export const MISSION_TEXT: Partial<Record<SceneId, string>> = {
   cave_ritual: 'Place the Orbs. Begin again.',
 };
 
-export const HUB_ORB: Partial<Record<SceneId, 'water' | 'fire' | 'moon'>> = {
+export const HUB_ORB: Partial<Record<SceneId, 'water' | 'fire' | 'moon' | 'earth'>> = {
   hub_halley: 'water',
   hub_mars: 'fire',
   hub_moon: 'moon',
+  earth_walk: 'earth',
 };
 
 export const CHECKPOINT: Partial<Record<SceneId, SceneId>> = {
