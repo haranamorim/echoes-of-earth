@@ -1201,14 +1201,10 @@ export class Game {
     this.tryPickup();
     this.checkGate();
     this.world.setGate(this.gate.x, this.gate.z, this.gate.open);
+    this.tryGate();
 
     // Check for spaceship teleport to ritual
     this.trySpaceshipTeleport();
-
-    // Only auto-transition to ritual once relic is collected
-    if (this.player.z <= this.walkTargetZ + 1 && this.flags.orbs.earth) {
-      this.goTo('cave_ritual');
-    }
   }
 
   private updateRitual(dt: number): void {
