@@ -89,6 +89,13 @@ export class Game {
     document.getElementById('btn-start')!.addEventListener('click', () => this.startGame());
     document.getElementById('btn-briefing-continue')!.addEventListener('click', () => this.dismissIntro());
     document.getElementById('btn-replay')!.addEventListener('click', () => this.replay());
+    document.getElementById('btn-ending-replay')!.addEventListener('click', () => {
+      this.flags = { orbs: { water: false, fire: false, moon: false }, batteriesThisHub: 0, ritualStep: 0, landingHits: 0 };
+      this.hearts = MAX_HEARTS;
+      this.fuel = FUEL_MAX;
+      this.goTo('spaceship_hub');
+    });
+    document.getElementById('btn-ending-home')!.addEventListener('click', () => this.replay());
     document.getElementById('btn-menu')!.addEventListener('click', () => this.toggleMenu());
     // Both close-button and Resume button close the menu
     document.getElementById('btn-resume')!.addEventListener('click',  () => this.closeMenu());

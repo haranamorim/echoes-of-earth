@@ -1098,6 +1098,34 @@ body,
   color: rgba(255, 255, 255, 0.85);
 }
 
+.ending-actions {
+  display: flex;
+  gap: 1rem;
+  justify-content: center;
+  margin-top: 1.5rem;
+}
+
+.replay-link,
+.home-link {
+  padding: 0.5rem 1rem;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: rgba(255, 255, 255, 0.7);
+  font-size: 0.8rem;
+  cursor: pointer;
+  border-radius: 4px;
+  transition: all 0.3s ease;
+  text-decoration: none;
+}
+
+.replay-link:hover,
+.home-link:hover {
+  background: rgba(255, 255, 255, 0.15);
+  color: rgba(255, 255, 255, 0.95);
+  border-color: rgba(255, 255, 255, 0.4);
+}
+}
+
 /* ════════════════════════════════════════════════════════════ */
 /* RESPONSIVE DESIGN - MOBILE OPTIMIZATION */
 /* ════════════════════════════════════════════════════════════ */
