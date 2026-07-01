@@ -308,10 +308,10 @@ export class Game {
       };
       this.ui.setLocation(legNames[scene] || 'Space Transit');
       if (scene === 'leg_02_blackholes') {
-        // Main black holes - spaced further apart
-        for (let i = 0; i < 5; i++) {
-          const baseZ = -12 - i * 20; // Increased spacing from 12 to 20
-          const xPos = i % 2 === 0 ? -5 : 5; // Alternate left and right
+        // Main black holes - spaced much further apart with more coverage
+        for (let i = 0; i < 8; i++) {
+          const baseZ = -15 - i * 28; // Increased spacing from 20 to 28 units
+          const xPos = i % 2 === 0 ? -6 : 6; // Alternate left and right with wider spread
           this.hazards.push({
             id: hid(),
             x: xPos,
@@ -322,16 +322,39 @@ export class Game {
             kind: 'blackhole',
           });
 
-          // Add asteroid obstacles between black holes for more challenge
-          if (i < 4) {
-            for (let j = 0; j < 2; j++) {
+          // Add multiple waves of asteroid obstacles between black holes
+          if (i < 7) {
+            // Dense asteroid field between each pair of black holes
+            for (let j = 0; j < 4; j++) {
+              const offsetZ = baseZ - 5 - j * 5.5;
+              // Left side asteroids
               this.hazards.push({
                 id: hid(),
-                x: (Math.random() - 0.5) * 14,
-                z: baseZ - 8 - j * 5,
+                x: -8 + (Math.random() - 0.5) * 3,
+                z: offsetZ,
+                vx: (Math.random() - 0.5) * 0.3,
+                vz: 0.2 + Math.random() * 0.2,
+                radius: 0.2 + Math.random() * 0.3,
+                kind: 'asteroid',
+              });
+              // Center asteroids
+              this.hazards.push({
+                id: hid(),
+                x: (Math.random() - 0.5) * 4,
+                z: offsetZ + 2,
                 vx: (Math.random() - 0.5) * 0.4,
-                vz: 0.3 + Math.random() * 0.3,
-                radius: 0.25 + Math.random() * 0.35,
+                vz: 0.2 + Math.random() * 0.25,
+                radius: 0.2 + Math.random() * 0.3,
+                kind: 'asteroid',
+              });
+              // Right side asteroids
+              this.hazards.push({
+                id: hid(),
+                x: 8 + (Math.random() - 0.5) * 3,
+                z: offsetZ + 1,
+                vx: (Math.random() - 0.5) * 0.3,
+                vz: 0.2 + Math.random() * 0.2,
+                radius: 0.2 + Math.random() * 0.3,
                 kind: 'asteroid',
               });
             }
