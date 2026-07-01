@@ -127,6 +127,9 @@ export class SceneManager {
   private spaceship: THREE.Group | null = null;
   private teleportBeam: THREE.Mesh | null = null;
 
+  // ── Collision obstacles ─────────────────────────────────────────────────────
+  obstacles: Array<{ mesh: THREE.Mesh; radius: number }> = [];
+
   // ── Constructor ─────────────────────────────────────────────────────────
   constructor(canvas: HTMLCanvasElement) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
@@ -1079,6 +1082,8 @@ export class SceneManager {
       this.teleportBeam = null;
     }
 
+    this.clearObstacles();
+
     // Build scene-specific visuals
     if (sceneId === 'leg_01_asteroids') {
       this.buildAsteroidFieldVisuals();
@@ -1107,6 +1112,10 @@ export class SceneManager {
 
   setHitFlash(duration: number): void {
     this.hitFlashT = Math.max(this.hitFlashT, duration);
+  }
+
+  clearObstacles(): void {
+    this.obstacles = [];
   }
 
   private clearHubDecor(): void {
@@ -1635,8 +1644,9 @@ export class SceneManager {
         const x = Math.cos(lat) * Math.cos(lon) * r;
         const y = Math.sin(lat) * r;
         const z = Math.cos(lat) * Math.sin(lon) * r;
+        const spikeRadius = 0.12 + rng() * 0.08;
         const spike = new THREE.Mesh(
-          new THREE.ConeGeometry(0.12 + rng() * 0.08, 0.5 + rng() * 0.4, 5, 1),
+          new THREE.ConeGeometry(spikeRadius, 0.5 + rng() * 0.4, 5, 1),
           new THREE.MeshStandardMaterial({ color: 0xaabbdd, emissive: 0x5599bb, emissiveIntensity: 0.2, roughness: 0.4, flatShading: true }),
         );
         spike.castShadow = true;
@@ -1644,6 +1654,7 @@ export class SceneManager {
         spike.position.set(x, y, z);
         spike.lookAt(x * 1.2, y * 1.2, z * 1.2);
         this.scene.add(spike);
+        this.obstacles.push({ mesh: spike, radius: spikeRadius });
       }
       // Small rocks scattered
       for (let i = 0; i < 40; i++) {

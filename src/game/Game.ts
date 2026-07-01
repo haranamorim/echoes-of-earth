@@ -592,6 +592,29 @@ export class Game {
     }
   }
 
+  private checkCollisions(oldX: number, oldZ: number): void {
+    // Allow jumping over obstacles
+    if (this.jumpTimer > 0) return;
+
+    const playerRadius = 0.3;
+
+    for (const obstacle of this.world.obstacles) {
+      const obsX = obstacle.mesh.position.x;
+      const obsZ = obstacle.mesh.position.z;
+      const minDist = playerRadius + obstacle.radius;
+      const dist = Math.hypot(this.player.x - obsX, this.player.z - obsZ);
+
+      if (dist < minDist) {
+        // Revert to last valid position
+        this.player.x = oldX;
+        this.player.z = oldZ;
+        this.player.vx *= 0.1;
+        this.player.vz *= 0.1;
+        break;
+      }
+    }
+  }
+
   private updateMovement(dt: number, accel: number, maxSpeed: number, friction: number): void {
     const raw = this.input.getAxis();
     const speedBoost = this.speedBoostTimer > 0 ? 2.0 : 1.0;
@@ -857,7 +880,10 @@ export class Game {
   }
 
   private updateHub(dt: number): void {
+    const oldX = this.player.x;
+    const oldZ = this.player.z;
     this.updateMovement(dt, 54, 26, 0.80);
+    this.checkCollisions(oldX, oldZ);
     if (this.invuln > 0) this.invuln -= dt;
 
     this.tryPickup();
@@ -893,7 +919,10 @@ export class Game {
     }
     this.ui.setFuel((this.fuel / FUEL_MAX) * 100);
 
+    const oldX = this.player.x;
+    const oldZ = this.player.z;
     this.updateMovement(dt, 46, 21, 0.78);
+    this.checkCollisions(oldX, oldZ);
     this.player.z -= 2.5 * dt;
 
     this.spawnTravelHazards(dt);
@@ -929,7 +958,10 @@ export class Game {
   }
 
   private updateWalk(dt: number): void {
+    const oldX = this.player.x;
+    const oldZ = this.player.z;
     this.updateMovement(dt, 58, 24, 0.76);
+    this.checkCollisions(oldX, oldZ);
     const guideZ = this.walkTargetZ + 3 + Math.sin(Date.now() * 0.002) * 0.5;
     this.world.setGuideLight(0, guideZ, true);
 
