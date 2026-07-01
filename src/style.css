@@ -1084,20 +1084,6 @@ body,
   margin-bottom: 1.5rem;
 }
 
-.replay-link {
-  background: none;
-  border: none;
-  color: rgba(255, 255, 255, 0.55);
-  font-size: 0.75rem;
-  cursor: pointer;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
-.replay-link:hover {
-  color: rgba(255, 255, 255, 0.85);
-}
-
 .ending-actions {
   display: flex;
   gap: 1rem;
