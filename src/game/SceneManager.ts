@@ -1379,48 +1379,110 @@ export class SceneManager {
       g.add(antBase, dish);
 
       // American flag - planted on the Moon
-      const flagPole = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 1.8, 4, 1), rimMat);
-      flagPole.position.set(5.5, 0.9, -9);
+      const flagPole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 1.9, 6, 1), rimMat);
+      flagPole.position.set(4.5, 0.95, -9);
       g.add(flagPole);
 
-      // Flag cloth - red and white stripes with blue canton
+      // Flag cloth - improved design with proper proportions
       const flagGroup = new THREE.Group();
-      const stripeHeight = 0.08;
-      const stripeWidth = 0.5;
+      const flagWidth = 0.7;
+      const flagHeight = 0.42;
+      const cantonWidth = flagWidth * 0.38;
+      const cantonHeight = flagHeight * 0.54;
 
-      // Red and white horizontal stripes (6 red, 7 white)
-      const flagMat = new THREE.MeshStandardMaterial({ side: THREE.FrontSide, roughness: 0.7, metalness: 0.1 });
+      // Red and white horizontal stripes (13 total: 7 red, 6 white)
+      const stripeHeight = flagHeight / 13;
+      const redMat = new THREE.MeshStandardMaterial({ color: 0xB22234, side: THREE.DoubleSide, roughness: 0.6, flatShading: true });
+      const whiteMat = new THREE.MeshStandardMaterial({ color: 0xFFFFFF, side: THREE.DoubleSide, roughness: 0.6, flatShading: true });
+
       for (let i = 0; i < 13; i++) {
-        const stripeColor = i % 2 === 0 ? 0xB22234 : 0xFFFFFF; // Red or White
-        flagMat.color.setHex(stripeColor);
-        const stripe = new THREE.Mesh(new THREE.PlaneGeometry(stripeWidth, stripeHeight), flagMat.clone());
-        stripe.position.y = 0.65 - i * stripeHeight;
-        stripe.position.z = 0.25;
-        stripe.rotation.y = Math.PI * 0.15; // Slight wave angle
+        const isRed = i % 2 === 0;
+        const stripe = new THREE.Mesh(new THREE.PlaneGeometry(flagWidth, stripeHeight), isRed ? redMat : whiteMat);
+        stripe.position.y = flagHeight / 2 - i * stripeHeight - stripeHeight / 2;
+        stripe.position.z = 0.02;
+        stripe.rotation.y = Math.PI * 0.08; // Slight wave
         flagGroup.add(stripe);
       }
 
-      // Blue canton (upper left with stars)
-      const cantonMat = new THREE.MeshStandardMaterial({ color: 0x3C3B6B, side: THREE.FrontSide, roughness: 0.7 });
-      const canton = new THREE.Mesh(new THREE.PlaneGeometry(stripeWidth * 0.4, stripeHeight * 7), cantonMat);
-      canton.position.y = 0.28;
-      canton.position.z = 0.26;
-      canton.position.x = -stripeWidth * 0.3;
-      canton.rotation.y = Math.PI * 0.15;
+      // Blue canton (upper left)
+      const cantonMat = new THREE.MeshStandardMaterial({ color: 0x3C3B6B, side: THREE.DoubleSide, roughness: 0.6, flatShading: true });
+      const canton = new THREE.Mesh(new THREE.PlaneGeometry(cantonWidth, cantonHeight), cantonMat);
+      canton.position.y = flagHeight / 2 - cantonHeight / 2;
+      canton.position.z = 0.03;
+      canton.position.x = -flagWidth / 2 + cantonWidth / 2;
+      canton.rotation.y = Math.PI * 0.08;
       flagGroup.add(canton);
 
-      // Add stars to canton (simplified - just a few bright points)
-      const starMat = new THREE.MeshStandardMaterial({ color: 0xFFFFFF, emissive: 0xFFFFFF, emissiveIntensity: 0.3 });
-      for (let i = 0; i < 5; i++) {
-        const star = new THREE.Mesh(new THREE.SphereGeometry(0.02, 4, 4), starMat);
-        const starX = -stripeWidth * 0.25 + (i % 3) * 0.06;
-        const starY = 0.4 - Math.floor(i / 3) * 0.08;
-        star.position.set(starX, starY, 0.28);
-        flagGroup.add(star);
+      // Stars in canton (50 stars pattern - simplified grid)
+      const starMat = new THREE.MeshStandardMaterial({ color: 0xFFFFFF, emissive: 0xFFFFFF, emissiveIntensity: 0.4, flatShading: true });
+      const starSize = 0.025;
+      for (let row = 0; row < 9; row++) {
+        for (let col = 0; col < 6; col++) {
+          const star = new THREE.Mesh(new THREE.BoxGeometry(starSize, starSize, starSize * 0.2), starMat);
+          const xOffset = -cantonWidth / 2 + cantonWidth * 0.15 + col * (cantonWidth * 0.14);
+          const yOffset = cantonHeight / 2 - cantonHeight * 0.12 - row * (cantonHeight * 0.12);
+          star.position.set(xOffset, yOffset, 0.04);
+          flagGroup.add(star);
+        }
       }
 
-      flagGroup.position.set(5.5, 1.8, -9);
+      flagGroup.position.set(4.5, 1.9, -9);
       g.add(flagGroup);
+
+      // NASA Space Shuttle next to flag
+      const shuttle = new THREE.Group();
+
+      // Fuselage (main body)
+      const fuselage = new THREE.Mesh(
+        new THREE.ConeGeometry(0.15, 1.2, 6, 2),
+        new THREE.MeshStandardMaterial({ color: 0xF5F5F5, emissive: 0xCCCCCC, emissiveIntensity: 0.2, flatShading: true })
+      );
+      fuselage.rotation.z = Math.PI / 2;
+      fuselage.position.set(0, 0, 0);
+      shuttle.add(fuselage);
+
+      // Cargo bay doors
+      const cargoMat = new THREE.MeshStandardMaterial({ color: 0x888888, flatShading: true });
+      const cargoDoor1 = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.5, 0.12), cargoMat);
+      cargoDoor1.position.set(0.05, 0, 0);
+      shuttle.add(cargoDoor1);
+      const cargoDoor2 = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.5, 0.12), cargoMat);
+      cargoDoor2.position.set(-0.05, 0, 0);
+      shuttle.add(cargoDoor2);
+
+      // Wings (delta wings)
+      const wingMat = new THREE.MeshStandardMaterial({ color: 0xE0E0E0, flatShading: true });
+      const wing1Geo = new THREE.ConeGeometry(0.35, 0.15, 3, 1);
+      const wing1 = new THREE.Mesh(wing1Geo, wingMat);
+      wing1.rotation.z = Math.PI / 2;
+      wing1.position.set(-0.1, 0.08, 0);
+      shuttle.add(wing1);
+      const wing2 = new THREE.Mesh(wing1Geo, wingMat);
+      wing2.rotation.z = Math.PI / 2;
+      wing2.scale.x = -1;
+      wing2.position.set(-0.1, -0.08, 0);
+      shuttle.add(wing2);
+
+      // Vertical stabilizer
+      const stabilizer = new THREE.Mesh(
+        new THREE.ConeGeometry(0.15, 0.25, 3, 1),
+        wingMat
+      );
+      stabilizer.rotation.x = Math.PI / 2;
+      stabilizer.position.set(-0.15, 0, 0.08);
+      shuttle.add(stabilizer);
+
+      // Landing gear pods
+      const gearMat = new THREE.MeshStandardMaterial({ color: 0x444444, flatShading: true });
+      for (let i = -1; i <= 1; i++) {
+        const gear = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 0.12, 4, 1), gearMat);
+        gear.position.set(i * 0.12, -0.12, 0);
+        shuttle.add(gear);
+      }
+
+      shuttle.position.set(7.5, 1.8, -9);
+      shuttle.scale.set(1.5, 1.5, 1.5);
+      g.add(shuttle);
     }
 
     this.hubDecor = g;
