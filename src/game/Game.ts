@@ -1144,6 +1144,10 @@ export class Game {
 
     if (this.invuln > 0) this.invuln -= dt;
 
+    // Gate is always open in travel scenes - player can exit anytime they reach the portal
+    this.gate.open = true;
+    this.world.setGate(this.gate.x, this.gate.z, this.gate.open);
+
     // Check if player reached the gate/portal to advance to next location
     this.tryGate();
   }
