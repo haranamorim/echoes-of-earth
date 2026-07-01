@@ -1197,10 +1197,16 @@ export class Game {
       this.world.setGuideLight(0, this.walkTargetZ, true);
     }
 
+    // Check for pickups and gate unlock (same principle as hub locations)
+    this.tryPickup();
+    this.checkGate();
+    this.world.setGate(this.gate.x, this.gate.z, this.gate.open);
+
     // Check for spaceship teleport to ritual
     this.trySpaceshipTeleport();
 
-    if (this.player.z <= this.walkTargetZ + 1) {
+    // Only auto-transition to ritual once relic is collected
+    if (this.player.z <= this.walkTargetZ + 1 && this.flags.orbs.earth) {
       this.goTo('cave_ritual');
     }
   }
