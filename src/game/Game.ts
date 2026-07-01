@@ -1007,6 +1007,8 @@ export class Game {
     const oldX = this.player.x;
     const oldZ = this.player.z;
     this.updateMovement(dt, 54, 26, 0.80);
+    // Add constant forward velocity on top of input
+    this.player.z -= 10 * dt;
     this.checkCollisions(oldX, oldZ);
     if (this.invuln > 0) this.invuln -= dt;
 

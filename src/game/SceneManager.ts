@@ -3061,7 +3061,7 @@ export class SceneManager {
     if (this.mode === 'ship') {
       const dx = player.x - this.prevShipX;
       const dz = player.z - this.prevShipZ;
-      if (Math.hypot(dx, dz) > 0.018) {
+      if (Math.hypot(dx, dz) > 0.008) {
         const mat = new THREE.MeshBasicMaterial({
           color: 0x44ddff,
           transparent: true,
