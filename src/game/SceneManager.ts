@@ -1377,6 +1377,50 @@ export class SceneManager {
       dish.rotation.x = Math.PI * 0.7;
       dish.position.set(-6.5, 2.9, -11);
       g.add(antBase, dish);
+
+      // American flag - planted on the Moon
+      const flagPole = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 1.8, 4, 1), rimMat);
+      flagPole.position.set(5.5, 0.9, -9);
+      g.add(flagPole);
+
+      // Flag cloth - red and white stripes with blue canton
+      const flagGroup = new THREE.Group();
+      const stripeHeight = 0.08;
+      const stripeWidth = 0.5;
+
+      // Red and white horizontal stripes (6 red, 7 white)
+      const flagMat = new THREE.MeshStandardMaterial({ side: THREE.FrontSide, roughness: 0.7, metalness: 0.1 });
+      for (let i = 0; i < 13; i++) {
+        const stripeColor = i % 2 === 0 ? 0xB22234 : 0xFFFFFF; // Red or White
+        flagMat.color.setHex(stripeColor);
+        const stripe = new THREE.Mesh(new THREE.PlaneGeometry(stripeWidth, stripeHeight), flagMat.clone());
+        stripe.position.y = 0.65 - i * stripeHeight;
+        stripe.position.z = 0.25;
+        stripe.rotation.y = Math.PI * 0.15; // Slight wave angle
+        flagGroup.add(stripe);
+      }
+
+      // Blue canton (upper left with stars)
+      const cantonMat = new THREE.MeshStandardMaterial({ color: 0x3C3B6B, side: THREE.FrontSide, roughness: 0.7 });
+      const canton = new THREE.Mesh(new THREE.PlaneGeometry(stripeWidth * 0.4, stripeHeight * 7), cantonMat);
+      canton.position.y = 0.28;
+      canton.position.z = 0.26;
+      canton.position.x = -stripeWidth * 0.3;
+      canton.rotation.y = Math.PI * 0.15;
+      flagGroup.add(canton);
+
+      // Add stars to canton (simplified - just a few bright points)
+      const starMat = new THREE.MeshStandardMaterial({ color: 0xFFFFFF, emissive: 0xFFFFFF, emissiveIntensity: 0.3 });
+      for (let i = 0; i < 5; i++) {
+        const star = new THREE.Mesh(new THREE.SphereGeometry(0.02, 4, 4), starMat);
+        const starX = -stripeWidth * 0.25 + (i % 3) * 0.06;
+        const starY = 0.4 - Math.floor(i / 3) * 0.08;
+        star.position.set(starX, starY, 0.28);
+        flagGroup.add(star);
+      }
+
+      flagGroup.position.set(5.5, 1.8, -9);
+      g.add(flagGroup);
     }
 
     this.hubDecor = g;
