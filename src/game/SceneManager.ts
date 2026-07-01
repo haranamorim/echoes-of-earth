@@ -2854,11 +2854,6 @@ export class SceneManager {
         leaf.rotation.y = Math.sin(a) * 0.3;
         g.add(leaf);
       }
-
-      // Bottom acorn-like base
-      const base = new THREE.Mesh(new THREE.SphereGeometry(0.15, 4, 4), gold);
-      base.position.y = -0.50;
-      g.add(base);
     }
 
     return g;
