@@ -1,7 +1,8 @@
 export const SOUNDTRACK = {
-  startScreen: 'start_screen',
-  gameplay: 'gameplay',
-  rebirth: 'rebirth',
+  startScreen: 'Home screen',
+  location: 'Location',
+  travel: 'Space Travel',
+  rebirth: 'Rebirth',
 } as const;
 
 export type SoundtrackId = (typeof SOUNDTRACK)[keyof typeof SOUNDTRACK];
@@ -29,16 +30,37 @@ export class AudioManager {
       return;
     }
 
+    // If there's existing music, fade it out before playing new track
     if (this.backgroundMusic) {
       this.fadeOutMusic();
+      // Wait for fade to complete before starting new track
+      setTimeout(() => this.startTrack(trackName), 1000);
+      return;
     }
 
-    const audio = new Audio(`${import.meta.env.BASE_URL}audio/${trackName}.mp3`);
+    this.startTrack(trackName);
+  }
+
+  private startTrack(trackName: SoundtrackId): void {
+    const audio = new Audio(`${import.meta.env.BASE_URL}${trackName}.mp3`);
     audio.loop = true;
-    audio.volume = 0.4;
+    audio.volume = 0; // Start at 0 for fade in
     void audio.play().catch(() => {
       console.warn(`Failed to play background music: ${trackName}`);
     });
+
+    // Fade in the new track
+    const steps = 20;
+    let step = 0;
+    const targetVolume = 0.4;
+    const interval = setInterval(() => {
+      step++;
+      audio.volume = (step / steps) * targetVolume;
+      if (step >= steps) {
+        audio.volume = targetVolume;
+        clearInterval(interval);
+      }
+    }, 50);
 
     this.backgroundMusic = audio;
     this.currentTrack = trackName;

@@ -106,7 +106,20 @@ export class Game {
       return;
     }
 
-    this.audio.playBackgroundMusic(SOUNDTRACK.gameplay);
+    // Hub locations (Halley, Mars, Moon, Spaceship)
+    if (scene.startsWith('hub_') || scene === 'spaceship_hub') {
+      this.audio.playBackgroundMusic(SOUNDTRACK.location);
+      return;
+    }
+
+    // Travel legs between locations
+    if (scene.startsWith('leg_')) {
+      this.audio.playBackgroundMusic(SOUNDTRACK.travel);
+      return;
+    }
+
+    // Default fallback
+    this.audio.playBackgroundMusic(SOUNDTRACK.startScreen);
   }
 
   private bindUI(): void {
