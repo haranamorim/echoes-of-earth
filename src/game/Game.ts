@@ -433,7 +433,8 @@ export class Game {
       // Play ethereal welcome sound
       setTimeout(() => this.audio.ethereal(), 300);
     } else if (scene === 'ending') {
-      this.mode = 'menu';
+      this.mode = 'walk';
+      this.ui.showGame();
       this.ui.showEnding();
       this.audio.signal();
       this.updateBackgroundMusic(scene);
@@ -441,7 +442,6 @@ export class Game {
         const fadeOverlay = document.getElementById('fade-overlay');
         if (fadeOverlay) fadeOverlay.classList.remove('fade-in');
       }, 100);
-      return;
     }
 
     this.updateBackgroundMusic(scene);
