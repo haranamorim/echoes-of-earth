@@ -190,7 +190,7 @@ export class DevMenu {
     });
 
     document.getElementById('dev-collect-relics')?.addEventListener('click', () => {
-      this.gameRef.flags.orbs = { water: true, fire: true, moon: true };
+      this.gameRef.flags.orbs = { water: true, fire: true, moon: true, earth: true };
       this.gameRef.ui.renderOrbs(this.gameRef.flags.orbs, false);
     });
 
