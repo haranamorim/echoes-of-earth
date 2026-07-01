@@ -681,13 +681,53 @@ body,
   margin: 0.25rem 0;
 }
 
+.relic-modal-gem-wrap {
+  position: relative;
+}
+
 .relic-modal-gem {
   width: 4rem;
   height: 5rem;
   display: block;
-  filter: drop-shadow(0 0 12px var(--relic-modal-color, #88aaff))
-          drop-shadow(0 0 30px var(--relic-modal-color, #88aaff));
-  animation: gem-pulse-glow 2.2s ease-in-out infinite;
+  filter: brightness(1.3) saturate(1.4)
+          drop-shadow(0 0 8px var(--relic-modal-color, #88aaff))
+          drop-shadow(0 0 20px var(--relic-modal-color, #88aaff))
+          drop-shadow(0 0 40px var(--relic-modal-color, #88aaff));
+  animation: gem-pulse-glow 1.8s cubic-bezier(0.34, 1.56, 0.64, 1) infinite;
+  position: relative;
+}
+
+.relic-modal-gem::before {
+  content: '';
+  position: absolute;
+  inset: -15px;
+  background: radial-gradient(circle, var(--relic-modal-color, #88aaff) 0%, transparent 70%);
+  opacity: 0;
+  pointer-events: none;
+  animation: sparkle-ring 1.8s cubic-bezier(0.34, 1.56, 0.64, 1) infinite;
+  border-radius: 50%;
+}
+
+.relic-modal-gem::after {
+  content: '';
+  position: absolute;
+  width: 200%;
+  height: 200%;
+  top: -50%;
+  left: -50%;
+  background-image:
+    radial-gradient(2px 2px at 20% 30%, var(--relic-modal-color, #88aaff), transparent),
+    radial-gradient(2px 2px at 60% 70%, var(--relic-modal-color, #88aaff), transparent),
+    radial-gradient(1px 1px at 50% 50%, var(--relic-modal-color, #88aaff), transparent),
+    radial-gradient(1px 1px at 80% 10%, var(--relic-modal-color, #88aaff), transparent),
+    radial-gradient(2px 2px at 90% 60%, var(--relic-modal-color, #88aaff), transparent),
+    radial-gradient(1px 1px at 30% 80%, var(--relic-modal-color, #88aaff), transparent),
+    radial-gradient(1.5px 1.5px at 15% 50%, var(--relic-modal-color, #88aaff), transparent),
+    radial-gradient(1px 1px at 70% 40%, var(--relic-modal-color, #88aaff), transparent);
+  background-size: 200% 200%;
+  background-repeat: no-repeat;
+  pointer-events: none;
+  animation: sparkle-orbit 4s linear infinite;
 }
 
 @keyframes gem-float {
@@ -696,15 +736,68 @@ body,
 }
 
 @keyframes gem-pulse-glow {
-  0%, 100% {
-    filter: drop-shadow(0 0 12px var(--relic-modal-color, #88aaff))
-            drop-shadow(0 0 30px var(--relic-modal-color, #88aaff));
-    transform: scale(1);
+  0% {
+    filter: brightness(1.2) saturate(1.2)
+            drop-shadow(0 0 6px var(--relic-modal-color, #88aaff))
+            drop-shadow(0 0 16px var(--relic-modal-color, #88aaff))
+            drop-shadow(0 0 32px var(--relic-modal-color, #88aaff));
+    transform: scale(0.95);
+  }
+  25% {
+    filter: brightness(1.5) saturate(1.8)
+            drop-shadow(0 0 12px var(--relic-modal-color, #88aaff))
+            drop-shadow(0 0 32px var(--relic-modal-color, #88aaff))
+            drop-shadow(0 0 60px var(--relic-modal-color, #88aaff));
+    transform: scale(1.08);
   }
   50% {
-    filter: drop-shadow(0 0 20px var(--relic-modal-color, #88aaff))
-            drop-shadow(0 0 45px var(--relic-modal-color, #88aaff));
-    transform: scale(1.05);
+    filter: brightness(1.8) saturate(2)
+            drop-shadow(0 0 20px var(--relic-modal-color, #88aaff))
+            drop-shadow(0 0 45px var(--relic-modal-color, #88aaff))
+            drop-shadow(0 0 80px var(--relic-modal-color, #88aaff));
+    transform: scale(1.12);
+  }
+  75% {
+    filter: brightness(1.5) saturate(1.8)
+            drop-shadow(0 0 12px var(--relic-modal-color, #88aaff))
+            drop-shadow(0 0 32px var(--relic-modal-color, #88aaff))
+            drop-shadow(0 0 60px var(--relic-modal-color, #88aaff));
+    transform: scale(1.08);
+  }
+  100% {
+    filter: brightness(1.2) saturate(1.2)
+            drop-shadow(0 0 6px var(--relic-modal-color, #88aaff))
+            drop-shadow(0 0 16px var(--relic-modal-color, #88aaff))
+            drop-shadow(0 0 32px var(--relic-modal-color, #88aaff));
+    transform: scale(0.95);
+  }
+}
+
+@keyframes sparkle-ring {
+  0%, 100% {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+  50% {
+    opacity: 0.6;
+    transform: scale(1);
+  }
+}
+
+@keyframes sparkle-orbit {
+  0% {
+    transform: rotate(0deg);
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    transform: rotate(360deg);
+    opacity: 0;
   }
 }
 
