@@ -123,7 +123,8 @@ export class Game {
   }
 
   private bindUI(): void {
-    document.getElementById('btn-start')!.addEventListener('click', () => this.startGame());
+    document.getElementById('btn-start')!.addEventListener('click', () => this.showIntroModal());
+    document.getElementById('btn-intro-begin')!.addEventListener('click', () => this.startGame());
     document.getElementById('btn-replay')!.addEventListener('click', () => this.replay());
     document.getElementById('btn-menu')!.addEventListener('click', () => this.toggleMenu());
     document.getElementById('btn-mute')!.addEventListener('click', () => this.toggleMute());
@@ -198,7 +199,23 @@ export class Game {
     this.ui.toggleMenu(false);
   }
 
+  showIntroModal(): void {
+    this.audio.resume();
+    document.getElementById('intro-modal')!.classList.remove('hidden');
+  }
+
+  /** Advances the start flow: opens the intro modal, or begins the game if it's already open. */
+  handleStartInput(): void {
+    const modal = document.getElementById('intro-modal')!;
+    if (modal.classList.contains('hidden')) {
+      this.showIntroModal();
+    } else {
+      this.startGame();
+    }
+  }
+
   startGame(): void {
+    document.getElementById('intro-modal')!.classList.add('hidden');
     this.audio.resume();
     this.ui.showGame();
     this.audio.signal();
@@ -243,6 +260,11 @@ export class Game {
   }
 
   goTo(scene: SceneId): void {
+    // Clear ritual tree when leaving cave
+    if (this.scene === 'cave_ritual') {
+      this.world.clearSprout();
+    }
+
     // Ensure start screen is hidden when switching scenes
     if (scene !== 'start_screen') {
       this.ui.showGame();
@@ -387,16 +409,10 @@ export class Game {
         }
       }
       this.spawnAlienUFOs();
-    } else if (scene === 'earth_land') {
-      this.mode = 'cinematic';
-      this.cinematicTimer = 4;
-      this.world.setWalkMode(true);
-      this.world.setGround(60, true);
-      this.world.setPalette('earth_land');
-      this.ui.setLocation('Earth Landing');
     } else if (scene === 'earth_walk') {
       this.mode = 'walk';
       this.world.setWalkMode(true);
+      this.world.setShipLandingAltitude(0);
       this.world.setGround(80, true);
       this.player.z = 4;
       this.walkTargetZ = -22;
@@ -434,7 +450,7 @@ export class Game {
     this.ui.setFuel((this.fuel / FUEL_MAX) * 100);
 
     // Show entry screen for hub/location scenes
-    const isLocationScene = scene.startsWith('hub_') || scene === 'spaceship_hub' || scene === 'earth_walk' || scene === 'earth_land';
+    const isLocationScene = scene.startsWith('hub_') || scene === 'spaceship_hub' || scene === 'earth_walk';
     if (isLocationScene) {
       const entry = this.getLocationEntry(scene);
       setTimeout(() => {
@@ -1058,13 +1074,6 @@ export class Game {
     }
   }
 
-  private updateCinematic(dt: number): void {
-    this.cinematicTimer -= dt;
-    this.player.z -= 3 * dt;
-    this.world.updateCamera(this.player, 0, this.jumpTimer);
-    if (this.cinematicTimer <= 0) this.goTo('earth_walk');
-  }
-
   private updateWalk(dt: number): void {
     const oldX = this.player.x;
     const oldZ = this.player.z;
@@ -1148,7 +1157,6 @@ export class Game {
 
     if (this.mode === 'hub') this.updateHub(dt);
     else if (this.mode === 'travel') this.updateTravel(dt);
-    else if (this.mode === 'cinematic') this.updateCinematic(dt);
     else if (this.mode === 'walk') this.updateWalk(dt);
     else if (this.mode === 'ritual') this.updateRitual(dt);
 

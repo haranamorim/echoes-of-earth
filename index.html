@@ -44,6 +44,37 @@
         <p class="footer-credits">Built by Haran &amp; Shreya 2026 – V1 [Press 'Q' for quick nav]</p>
       </div>
 
+      <!-- Intro / mission briefing modal, shown once the player presses Start -->
+      <div id="intro-modal" class="overlay intro-overlay hidden">
+        <div class="intro-panel">
+          <span class="intro-tag">Mission Briefing</span>
+          <h2 class="intro-title">ECHOES OF EARTH<sup>®</sup></h2>
+          <p class="intro-story">
+            Earth has gone quiet — its oceans still, its fires cold, its moon silent overhead.
+            You are the last traveler, sent across the solar system to recover three ancient
+            relics and carry them home before the signal fades forever.
+          </p>
+          <div class="intro-divider"></div>
+          <div class="intro-controls">
+            <div class="intro-control">
+              <div class="intro-control-row">
+                <span class="intro-key">↑</span><span class="intro-key">←</span><span class="intro-key">↓</span><span class="intro-key">→</span>
+              </div>
+              <span class="intro-control-label">Move</span>
+            </div>
+            <div class="intro-control">
+              <div class="intro-control-row"><span class="intro-key intro-key-wide">Space</span></div>
+              <span class="intro-control-label">Jump</span>
+            </div>
+            <div class="intro-control">
+              <div class="intro-control-row"><span class="intro-key intro-key-wide">M</span></div>
+              <span class="intro-control-label">Menu</span>
+            </div>
+          </div>
+          <button id="btn-intro-begin" class="btn-start intro-begin-btn" type="button">BEGIN JOURNEY</button>
+        </div>
+      </div>
+
       <div id="hud" class="hidden">
         <div class="hud-top">
           <div class="hud-left glass-pill">

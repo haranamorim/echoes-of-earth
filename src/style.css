@@ -498,6 +498,121 @@ body,
   border: 1px solid rgba(255, 255, 255, 0.15);
 }
 
+/* —— Intro / mission briefing modal —— */
+.intro-overlay {
+  z-index: 22;
+  background: rgba(4, 2, 12, 0.68);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+.intro-panel {
+  width: min(480px, 88vw);
+  max-height: 86vh;
+  overflow-y: auto;
+  background: rgba(10, 7, 22, 0.78);
+  backdrop-filter: blur(40px) saturate(180%);
+  -webkit-backdrop-filter: blur(40px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 1.75rem;
+  padding: 2.25rem 2rem 2rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 1.1rem;
+  box-shadow: 0 4px 80px rgba(0, 0, 0, 0.7), 0 0 0 0.5px rgba(255, 255, 255, 0.04) inset;
+  animation: fade-in 0.4s ease;
+}
+
+.intro-tag {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: rgba(136, 221, 255, 0.85);
+}
+
+.intro-title {
+  font-size: 1.6rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #fff;
+  margin-top: -0.2rem;
+}
+
+.intro-title sup {
+  font-size: 0.5em;
+  vertical-align: super;
+  opacity: 0.7;
+}
+
+.intro-story {
+  font-size: 0.9rem;
+  line-height: 1.7;
+  color: rgba(255, 255, 255, 0.65);
+  max-width: 38rem;
+}
+
+.intro-divider {
+  width: 100%;
+  height: 1px;
+  background: rgba(255, 255, 255, 0.08);
+  margin: 0.1rem 0;
+}
+
+.intro-controls {
+  display: flex;
+  gap: 2rem;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.intro-control {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.intro-control-row {
+  display: flex;
+  gap: 0.35rem;
+}
+
+.intro-key {
+  min-width: 2rem;
+  height: 2rem;
+  padding: 0 0.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 0.4rem;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: #fff;
+}
+
+.intro-key-wide {
+  min-width: 3.8rem;
+  padding: 0 0.75rem;
+  font-size: 0.75rem;
+  letter-spacing: 0.03em;
+}
+
+.intro-control-label {
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.4);
+}
+
+.intro-begin-btn {
+  margin-top: 0.4rem;
+}
+
 /* —— Menu (floating liquid glass) —— */
 .overlay {
   position: fixed;

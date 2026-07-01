@@ -14,7 +14,7 @@ window.addEventListener('keydown', (e) => {
   if (game.scene === 'start_screen') {
     if (e.code === 'Enter' || e.code === 'Space') {
       e.preventDefault();
-      game.startGame();
+      game.handleStartInput();
     }
   }
 });

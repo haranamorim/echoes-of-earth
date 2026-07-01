@@ -53,8 +53,7 @@ export const NEXT_SCENE: Partial<Record<SceneId, SceneId>> = {
   hub_mars: 'leg_03_solarflares',
   leg_03_solarflares: 'hub_moon',
   hub_moon: 'leg_04_debris',
-  leg_04_debris: 'earth_land',
-  earth_land: 'earth_walk',
+  leg_04_debris: 'earth_walk',
   earth_walk: 'cave_ritual',
   cave_ritual: 'ending',
 };

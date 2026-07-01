@@ -58,6 +58,7 @@ export class SceneManager {
   private sprout?    : THREE.Group;
   private caveButterflies: THREE.Group | null = null;
   private mode       : 'ship' | 'walk' = 'ship';
+  private shipLandingAlt = 0;
   private hubDecor   : THREE.Group | null = null;
   private earthRuins : THREE.Group | null = null;
   private gateGroup? : THREE.Group;
@@ -65,6 +66,8 @@ export class SceneManager {
   private animT      = 0;
   private accentLight: THREE.PointLight | null = null;
   private skyMat?    : THREE.ShaderMaterial;
+  private ambientLight!: THREE.AmbientLight;
+  private sunLight!    : THREE.DirectionalLight;
 
   // ── Ship movement trail ──────────────────────────────────────────────────
   private readonly trailRingGeo = new THREE.TorusGeometry(0.68, 0.028, 4, 24);
@@ -140,15 +143,16 @@ export class SceneManager {
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
 
     // Game scene lighting
-    this.scene.add(new THREE.AmbientLight(0xffffff, 0.45));
-    const dir = new THREE.DirectionalLight(0xffffff, 0.9);
-    dir.position.set(4, 8, 6);
-    dir.castShadow = true;
-    dir.shadow.mapSize.width = 2048;
-    dir.shadow.mapSize.height = 2048;
-    dir.shadow.camera.far = 100;
-    dir.shadow.camera.near = 0.1;
-    this.scene.add(dir);
+    this.ambientLight = new THREE.AmbientLight(0xffffff, 0.45);
+    this.scene.add(this.ambientLight);
+    this.sunLight = new THREE.DirectionalLight(0xffffff, 0.9);
+    this.sunLight.position.set(4, 8, 6);
+    this.sunLight.castShadow = true;
+    this.sunLight.shadow.mapSize.width = 2048;
+    this.sunLight.shadow.mapSize.height = 2048;
+    this.sunLight.shadow.camera.far = 100;
+    this.sunLight.shadow.camera.near = 0.1;
+    this.scene.add(this.sunLight);
 
     this.buildSkyDome();
     this.buildShip();
@@ -1047,7 +1051,27 @@ export class SceneManager {
     const key = keys[sceneId] ?? 'space';
     const p = PALETTES[key];
     this.renderer.setClearColor(p.bg);
-    this.scene.fog = new THREE.Fog(p.fog, 14, 85);
+    // Earth gets a tighter, hazier fog — dust choking a dying world
+    this.scene.fog = key === 'earth'
+      ? new THREE.Fog(p.fog, 9, 52)
+      : new THREE.Fog(p.fog, 14, 85);
+
+    // Warm, dim "dying sun" lighting on Earth; neutral white everywhere else
+    const LIGHT_TINT: Record<string, { ambient: number; ambientI: number; sun: number; sunI: number }> = {
+      earth: { ambient: 0x6a4e2c, ambientI: 0.34, sun: 0xd9a35c, sunI: 0.62 },
+    };
+    const tint = LIGHT_TINT[key];
+    if (tint) {
+      this.ambientLight.color.setHex(tint.ambient);
+      this.ambientLight.intensity = tint.ambientI;
+      this.sunLight.color.setHex(tint.sun);
+      this.sunLight.intensity = tint.sunI;
+    } else {
+      this.ambientLight.color.setHex(0xffffff);
+      this.ambientLight.intensity = 0.45;
+      this.sunLight.color.setHex(0xffffff);
+      this.sunLight.intensity = 0.9;
+    }
 
     // Sky gradient per biome
     const SKY: Record<string, [number, number, number]> = {
@@ -1499,24 +1523,92 @@ export class SceneManager {
     }
     if (!this.earthRuins) {
       this.earthRuins = new THREE.Group();
-      const mat = new THREE.MeshStandardMaterial({
-        color: 0xeeddcc, emissive: 0xffeedd, emissiveIntensity: 0.35,
-        roughness: 0.9, flatShading: true,
-      });
-      const shapes: Array<{ mesh: THREE.Mesh; y: number }> = [
-        { mesh: new THREE.Mesh(new THREE.BoxGeometry(1.2, 2.4, 0.4), mat), y: 1.2 },
-        { mesh: new THREE.Mesh(new THREE.BoxGeometry(0.8, 1.6, 0.35), mat), y: 0.8 },
-        { mesh: new THREE.Mesh(new THREE.ConeGeometry(0.9, 2.2, 3, 1), mat), y: 1.1 },
-        { mesh: new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.6, 1.6), mat), y: 0.3 },
-        { mesh: new THREE.Mesh(new THREE.BoxGeometry(0.5, 3.2, 0.3), mat), y: 1.6 },
-      ];
-      const positions = [
-        { x: -5, z: -8 }, { x: 4, z: -12 }, { x: -2, z: -16 }, { x: 6, z: -18 }, { x: 0, z: -22 },
-      ];
-      shapes.forEach((s, i) => {
-        s.mesh.position.set(positions[i].x, s.y, positions[i].z);
-        this.earthRuins!.add(s.mesh);
-      });
+      const rng = (() => { let s = 777; return () => { s = (s * 1664525 + 1013904223) & 0xffffffff; return (s >>> 0) / 0xffffffff; }; })();
+      // Spread across the walkable strip the player actually travels (x: ±22, z: 6 down to -34)
+      const spanX = () => (rng() - 0.5) * 44;
+      const spanZ = () => 6 - rng() * 40;
+
+      // Dead cone-shaped trees with thin trunks
+      for (let i = 0; i < 60; i++) {
+        const x = spanX();
+        const z = spanZ();
+        const treeHeight = 0.5 + rng() * 0.6;
+        const treeRadius = 0.1 + rng() * 0.08;
+        const deadTree = new THREE.Mesh(
+          new THREE.ConeGeometry(treeRadius, treeHeight, 8, 2),
+          new THREE.MeshStandardMaterial({
+            color: 0x4a3a2a + Math.floor(rng() * 0x2a2020),
+            roughness: 0.92,
+            flatShading: true
+          }),
+        );
+        deadTree.castShadow = true;
+        deadTree.receiveShadow = true;
+        deadTree.position.set(x, treeHeight / 2, z);
+        deadTree.rotation.z = (rng() - 0.5) * 0.35;
+        this.earthRuins.add(deadTree);
+
+        const trunk = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.04, 0.05, treeHeight * 0.3, 4),
+          new THREE.MeshStandardMaterial({ color: 0x3a2a1a, roughness: 0.88, flatShading: true }),
+        );
+        trunk.position.set(x, treeHeight * 0.15, z);
+        this.earthRuins.add(trunk);
+      }
+
+      // Scattered bones
+      for (let i = 0; i < 50; i++) {
+        const bone = new THREE.Mesh(
+          new THREE.CapsuleGeometry(0.05 + rng() * 0.03, 0.18 + rng() * 0.12, 3, 4),
+          new THREE.MeshStandardMaterial({
+            color: 0xefefd5 + Math.floor(rng() * 0x151510),
+            roughness: 0.88,
+            flatShading: true
+          }),
+        );
+        bone.castShadow = true;
+        bone.receiveShadow = true;
+        bone.position.set(spanX(), 0.05, spanZ());
+        bone.rotation.set(rng() * Math.PI, rng() * Math.PI, rng() * Math.PI);
+        this.earthRuins.add(bone);
+      }
+
+      // Rocks and boulders
+      for (let i = 0; i < 40; i++) {
+        const rockSize = 0.15 + rng() * 0.35;
+        const rock = new THREE.Mesh(
+          new THREE.IcosahedronGeometry(rockSize, 1),
+          new THREE.MeshStandardMaterial({
+            color: 0x6a5a4a + Math.floor(rng() * 0x3a2a2a),
+            roughness: 0.88,
+            flatShading: true
+          }),
+        );
+        rock.castShadow = true;
+        rock.receiveShadow = true;
+        rock.position.set(spanX(), rockSize * 0.4, spanZ());
+        rock.rotation.set(rng() * Math.PI, rng() * Math.PI, rng() * Math.PI);
+        this.earthRuins.add(rock);
+      }
+
+      // Small debris and twigs on the forest floor
+      for (let i = 0; i < 60; i++) {
+        const debrisSize = 0.03 + rng() * 0.12;
+        const debris = new THREE.Mesh(
+          new THREE.IcosahedronGeometry(debrisSize, 0),
+          new THREE.MeshStandardMaterial({
+            color: 0x4a3a2a + Math.floor(rng() * 0x2a1a1a),
+            roughness: 0.95,
+            flatShading: true
+          }),
+        );
+        debris.castShadow = true;
+        debris.receiveShadow = true;
+        debris.position.set(spanX(), debrisSize * 0.4, spanZ());
+        debris.rotation.set(rng() * Math.PI, rng() * Math.PI, rng() * Math.PI);
+        this.earthRuins.add(debris);
+      }
+
       this.scene.add(this.earthRuins);
     }
     this.earthRuins.visible = true;
@@ -1966,119 +2058,6 @@ export class SceneManager {
         rock.rotation.set(rng() * Math.PI, rng() * Math.PI, rng() * Math.PI);
         this.scene.add(rock);
       }
-    } else if (theme === 'earth') {
-      // Dead forest with cone-shaped trees
-      // Create a forest-like distribution pattern
-      const forestDensity = 60;
-      for (let i = 0; i < forestDensity; i++) {
-        const lat = (rng() - 0.5) * Math.PI * 0.5;
-        const lon = rng() * Math.PI * 2;
-        const x = Math.cos(lat) * Math.cos(lon) * r;
-        const y = Math.sin(lat) * r;
-        const z = Math.cos(lat) * Math.sin(lon) * r;
-
-        // Cone-shaped dead tree with varying heights
-        const treeHeight = 0.5 + rng() * 0.6;
-        const treeRadius = 0.1 + rng() * 0.08;
-        const deadTree = new THREE.Mesh(
-          new THREE.ConeGeometry(treeRadius, treeHeight, 8, 2),
-          new THREE.MeshStandardMaterial({
-            color: 0x4a3a2a + Math.floor(rng() * 0x2a2020),
-            roughness: 0.92,
-            flatShading: true
-          }),
-        );
-        deadTree.castShadow = true;
-        deadTree.receiveShadow = true;
-        deadTree.position.set(x, y, z);
-        deadTree.lookAt(x * 1.1, y * 1.1, z * 1.1);
-        deadTree.rotation.z += (rng() - 0.5) * 0.4; // Less tilt for forest look
-        this.scene.add(deadTree);
-
-        // Thin brown trunk
-        const trunk = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.04, 0.05, treeHeight * 0.3, 4),
-          new THREE.MeshStandardMaterial({
-            color: 0x3a2a1a,
-            roughness: 0.88,
-            flatShading: true
-          }),
-        );
-        trunk.position.copy(deadTree.position);
-        trunk.position.y -= treeHeight * 0.35;
-        this.scene.add(trunk);
-      }
-
-      // Scattered bones
-      for (let i = 0; i < 50; i++) {
-        const lat = (rng() - 0.5) * Math.PI * 0.6;
-        const lon = rng() * Math.PI * 2;
-        const x = Math.cos(lat) * Math.cos(lon) * r;
-        const y = Math.sin(lat) * r;
-        const z = Math.cos(lat) * Math.sin(lon) * r;
-
-        const bone = new THREE.Mesh(
-          new THREE.CapsuleGeometry(0.05 + rng() * 0.03, 0.18 + rng() * 0.12, 3, 4),
-          new THREE.MeshStandardMaterial({
-            color: 0xefefd5 + Math.floor(rng() * 0x151510),
-            roughness: 0.88,
-            flatShading: true
-          }),
-        );
-        bone.castShadow = true;
-        bone.receiveShadow = true;
-        bone.position.set(x, y, z);
-        bone.rotation.set(rng() * Math.PI, rng() * Math.PI, rng() * Math.PI);
-        this.scene.add(bone);
-      }
-
-      // Rocks and boulders scattered in forest
-      for (let i = 0; i < 40; i++) {
-        const lat = (rng() - 0.5) * Math.PI * 0.5;
-        const lon = rng() * Math.PI * 2;
-        const x = Math.cos(lat) * Math.cos(lon) * r;
-        const y = Math.sin(lat) * r;
-        const z = Math.cos(lat) * Math.sin(lon) * r;
-        const rockSize = 0.15 + rng() * 0.35;
-
-        const rock = new THREE.Mesh(
-          new THREE.IcosahedronGeometry(rockSize, 1),
-          new THREE.MeshStandardMaterial({
-            color: 0x6a5a4a + Math.floor(rng() * 0x3a2a2a),
-            roughness: 0.88,
-            flatShading: true
-          }),
-        );
-        rock.castShadow = true;
-        rock.receiveShadow = true;
-        rock.position.set(x, y, z);
-        rock.rotation.set(rng() * Math.PI, rng() * Math.PI, rng() * Math.PI);
-        this.scene.add(rock);
-      }
-
-      // Small scattered debris and twigs on forest floor
-      for (let i = 0; i < 60; i++) {
-        const lat = (rng() - 0.5) * Math.PI * 0.5;
-        const lon = rng() * Math.PI * 2;
-        const x = Math.cos(lat) * Math.cos(lon) * r;
-        const y = Math.sin(lat) * r;
-        const z = Math.cos(lat) * Math.sin(lon) * r;
-
-        const debrisSize = 0.03 + rng() * 0.12;
-        const debris = new THREE.Mesh(
-          new THREE.IcosahedronGeometry(debrisSize, 0),
-          new THREE.MeshStandardMaterial({
-            color: 0x4a3a2a + Math.floor(rng() * 0x2a1a1a),
-            roughness: 0.95,
-            flatShading: true
-          }),
-        );
-        debris.castShadow = true;
-        debris.receiveShadow = true;
-        debris.position.set(x, y, z);
-        debris.rotation.set(rng() * Math.PI, rng() * Math.PI, rng() * Math.PI);
-        this.scene.add(debris);
-      }
     } else if (theme === 'cave') {
       // Mystical cave with stalactites, stalagmites, and cosmic space effects
 
@@ -2297,6 +2276,12 @@ export class SceneManager {
     this.mode = on ? 'walk' : 'ship';
     this.ship.visible     = !on;
     this.traveler.visible = on;
+  }
+
+  /** Altitude offset (above the normal hover height) used during the Earth-landing cinematic. */
+  setShipLandingAltitude(alt: number): void {
+    this.shipLandingAlt = alt;
+    this.ship.rotation.x = -Math.min(0.18, alt * 0.03);
   }
 
   private spawnMarsAliens(count: number): void {
@@ -2861,94 +2846,98 @@ export class SceneManager {
     this.guideLight.position.set(x, 1.2 + Math.sin(Date.now() * 0.003) * 0.15, z);
   }
 
+  clearSprout(): void {
+    if (this.sprout) {
+      this.scene.remove(this.sprout);
+      this.sprout = undefined;
+    }
+  }
+
   setSprout(scale: number): void {
     if (!this.sprout) {
       this.sprout = new THREE.Group();
 
-      // Main trunk - realistic 2x character proportions
-      const trunk = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.15, 0.25, 1.5, 10),
-        new THREE.MeshStandardMaterial({
-          color: 0x4a3a2a,
-          roughness: 0.85,
-          flatShading: true
-        }),
-      );
+      // Main trunk — clearly visible column below the canopy
+      const trunkMat = new THREE.MeshStandardMaterial({ color: 0x4a3a2a, roughness: 0.85, flatShading: true });
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.18, 0.9, 9), trunkMat);
       trunk.castShadow = true;
       trunk.receiveShadow = true;
-      trunk.position.y = 0.75;
+      trunk.position.y = 0.45;
       this.sprout.add(trunk);
 
-      // Major branches (6 directions for fuller tree)
-      for (let i = 0; i < 6; i++) {
-        const angle = (i / 6) * Math.PI * 2;
-        const branchHeight = 1 + Math.random() * 0.4;
-        const branchX = Math.cos(angle) * 0.3;
-        const branchZ = Math.sin(angle) * 0.3;
+      // Root flare at the base for a grounded look
+      const rootFlare = new THREE.Mesh(new THREE.ConeGeometry(0.26, 0.22, 9), trunkMat);
+      rootFlare.position.y = 0.08;
+      rootFlare.castShadow = true;
+      rootFlare.receiveShadow = true;
+      this.sprout.add(rootFlare);
 
-        // Primary branch
-        const branch = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.08, 0.12, 0.8, 6),
-          new THREE.MeshStandardMaterial({
-            color: 0x5a4a3a,
-            roughness: 0.88,
-            flatShading: true
-          }),
-        );
+      // Branches: real start→end limbs from the upper trunk out into the canopy,
+      // oriented with a quaternion so they actually connect trunk to foliage.
+      const branchMat = new THREE.MeshStandardMaterial({ color: 0x5a4a3a, roughness: 0.88, flatShading: true });
+      const limbCount = 6;
+      const limbEnds: THREE.Vector3[] = [];
+      for (let i = 0; i < limbCount; i++) {
+        const angle = (i / limbCount) * Math.PI * 2 + (i % 2) * 0.35;
+        const start = new THREE.Vector3(Math.cos(angle) * 0.09, 0.62 + (i % 3) * 0.06, Math.sin(angle) * 0.09);
+        const endRadius = 0.32 + Math.random() * 0.16;
+        const endY = 1.05 + Math.random() * 0.35;
+        const end = new THREE.Vector3(Math.cos(angle) * endRadius, endY, Math.sin(angle) * endRadius);
+        limbEnds.push(end);
+
+        const dir = end.clone().sub(start);
+        const len = dir.length();
+        const branch = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.075, len, 6), branchMat);
         branch.castShadow = true;
         branch.receiveShadow = true;
-        branch.position.set(branchX, branchHeight, branchZ);
-        branch.rotation.z = Math.PI * 0.25;
+        branch.position.copy(start).add(end).multiplyScalar(0.5);
+        branch.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
         this.sprout.add(branch);
       }
 
-      // Organic foliage clusters using low-poly icosahedrons for natural look
-      const foliagePositions = [
-        // Top layer clusters
-        { x: 0, y: 1.6, z: 0, size: 0.5 },
-        { x: 0.35, y: 1.5, z: 0.2, size: 0.45 },
-        { x: -0.35, y: 1.5, z: 0.2, size: 0.45 },
-        { x: 0.2, y: 1.5, z: 0.35, size: 0.4 },
-        { x: -0.2, y: 1.5, z: 0.35, size: 0.4 },
-        { x: 0.3, y: 1.5, z: -0.25, size: 0.42 },
-        { x: -0.3, y: 1.5, z: -0.25, size: 0.42 },
-        // Mid layer clusters
-        { x: 0.4, y: 1.2, z: 0, size: 0.48 },
-        { x: -0.4, y: 1.2, z: 0, size: 0.48 },
-        { x: 0.2, y: 1.2, z: 0.38, size: 0.44 },
-        { x: -0.2, y: 1.2, z: 0.38, size: 0.44 },
-        { x: 0, y: 1.2, z: -0.4, size: 0.46 },
-        // Lower layer clusters
-        { x: 0.35, y: 0.9, z: 0.25, size: 0.42 },
-        { x: -0.35, y: 0.9, z: 0.25, size: 0.42 },
-        { x: 0.25, y: 0.9, z: -0.35, size: 0.43 },
-        { x: -0.25, y: 0.9, z: -0.35, size: 0.43 },
-      ];
+      // Canopy — foliage clusters gathered above the trunk top, roughly at/around
+      // each branch tip, plus a rounded apex cluster to close off the crown.
+      const foliagePositions: Array<{ x: number; y: number; z: number; size: number }> = [];
+      limbEnds.forEach((end) => {
+        foliagePositions.push({ x: end.x * 1.15, y: end.y + 0.12, z: end.z * 1.15, size: 0.36 + Math.random() * 0.14 });
+        // secondary smaller puff near the same limb for fullness
+        foliagePositions.push({
+          x: end.x * 0.7 + (Math.random() - 0.5) * 0.15,
+          y: end.y - 0.08 + Math.random() * 0.15,
+          z: end.z * 0.7 + (Math.random() - 0.5) * 0.15,
+          size: 0.26 + Math.random() * 0.12,
+        });
+      });
+      // Apex cluster to round out the top of the crown
+      foliagePositions.push({ x: 0, y: 1.55, z: 0, size: 0.4 });
+      foliagePositions.push({ x: 0.15, y: 1.42, z: -0.1, size: 0.3 });
+      foliagePositions.push({ x: -0.15, y: 1.4, z: 0.12, size: 0.3 });
 
       foliagePositions.forEach((pos, idx) => {
         const foliage = new THREE.Mesh(
-          new THREE.IcosahedronGeometry(pos.size, 3),
+          new THREE.IcosahedronGeometry(pos.size, 2),
           new THREE.MeshStandardMaterial({
             color: 0x4aaa4a + Math.floor(Math.random() * 0x2a4a2a),
             emissive: 0x2a7a2a,
             emissiveIntensity: 0.35,
             roughness: 0.7,
-            flatShading: true
+            flatShading: true,
           }),
         );
         foliage.castShadow = true;
         foliage.receiveShadow = true;
         foliage.position.set(pos.x, pos.y, pos.z);
-        foliage.userData.minScale = 0.3;
         foliage.name = `foliage${idx}`;
-        if (this.sprout) this.sprout.add(foliage);
+        this.sprout!.add(foliage);
       });
+      this.sprout.userData.foliageCount = foliagePositions.length;
 
-      // Flowers throughout foliage (appear at 70%)
-      for (let i = 0; i < 12; i++) {
+      // Flowers throughout the canopy (appear at 70% growth)
+      const flowerCount = 12;
+      for (let i = 0; i < flowerCount; i++) {
         const angle = Math.random() * Math.PI * 2;
-        const height = 0.8 + Math.random() * 1;
-        const radius = Math.random() * 0.35;
+        const height = 1.05 + Math.random() * 0.65;
+        const radius = 0.15 + Math.random() * 0.4;
         const flowerX = Math.cos(angle) * radius;
         const flowerZ = Math.sin(angle) * radius;
 
@@ -2970,9 +2959,10 @@ export class SceneManager {
         flower.name = `flower${i}`;
         this.sprout.add(flower);
       }
+      this.sprout.userData.flowerCount = flowerCount;
 
-      // Medium ethereal glow aura
-      const glowGeo = new THREE.SphereGeometry(1.2, 24, 24);
+      // Medium ethereal glow aura, centered on the canopy
+      const glowGeo = new THREE.SphereGeometry(1.0, 24, 24);
       const glowMat = new THREE.MeshBasicMaterial({
         color: 0x88ff88,
         transparent: true,
@@ -2982,16 +2972,16 @@ export class SceneManager {
       });
       const glow = new THREE.Mesh(glowGeo, glowMat);
       glow.name = 'glow';
-      glow.position.y = 1;
+      glow.position.y = 1.3;
       this.sprout.add(glow);
 
-      // Sparkle particles around tree
+      // Sparkle particles around the canopy
       const sparkleGeo = new THREE.BufferGeometry();
       const sparklePositions: number[] = [];
       for (let i = 0; i < 150; i++) {
         const angle = Math.random() * Math.PI * 2;
-        const height = Math.random() * 1.8;
-        const radius = 0.8 + Math.random() * 0.8;
+        const height = 0.9 + Math.random() * 1.1;
+        const radius = 0.5 + Math.random() * 0.7;
         sparklePositions.push(
           Math.cos(angle) * radius,
           height,
@@ -3016,17 +3006,19 @@ export class SceneManager {
     // Scale the entire tree 2x the base size (realistic character proportions)
     this.sprout.scale.setScalar(Math.max(0.3, scale) * 2);
 
-    // Update leaf clusters visibility and glow
-    for (let i = 0; i < 20; i++) {
-      const leafCluster = this.sprout.getObjectByName(`leafCluster${i}`) as THREE.Mesh;
-      if (leafCluster && leafCluster.material instanceof THREE.MeshStandardMaterial) {
-        leafCluster.visible = scale >= 0.3;
-        leafCluster.material.emissiveIntensity = 0.3 + scale * 0.6;
+    // Update canopy foliage visibility and glow (grows in with ritual progress)
+    const foliageCount = (this.sprout.userData.foliageCount as number) ?? 0;
+    for (let i = 0; i < foliageCount; i++) {
+      const foliage = this.sprout.getObjectByName(`foliage${i}`) as THREE.Mesh;
+      if (foliage && foliage.material instanceof THREE.MeshStandardMaterial) {
+        foliage.visible = scale >= 0.3;
+        foliage.material.emissiveIntensity = 0.3 + scale * 0.6;
       }
     }
 
     // Update flowers visibility and glow
-    for (let i = 0; i < 16; i++) {
+    const flowerCount = (this.sprout.userData.flowerCount as number) ?? 0;
+    for (let i = 0; i < flowerCount; i++) {
       const flower = this.sprout.getObjectByName(`flower${i}`) as THREE.Mesh;
       if (flower && flower.material instanceof THREE.MeshStandardMaterial) {
         flower.visible = scale >= 0.7;
@@ -3063,7 +3055,7 @@ export class SceneManager {
     }
 
     target.position.set(player.x, jumpHeight, player.z);
-    target.position.y += this.mode === 'ship' ? 0.2 : 0;
+    target.position.y += this.mode === 'ship' ? 0.2 + this.shipLandingAlt : 0;
 
     // UFO movement trail — soft glowing effect
     if (this.mode === 'ship') {
