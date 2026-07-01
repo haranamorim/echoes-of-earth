@@ -623,7 +623,8 @@ export class Game {
     if (this.mode === 'hub') {
       const orb = HUB_ORB[this.scene as SceneId];
       if (orb) {
-        goals.push(`Collect ${orb === 'water' ? 'Waterstone' : orb === 'fire' ? 'Fire Stone' : 'Moonstone'}`);
+        const relicName = orb === 'water' ? 'Waterstone' : orb === 'fire' ? 'Fire Stone' : orb === 'moon' ? 'Moonstone' : 'Earth Essence';
+        goals.push(`Collect ${relicName}`);
       }
       const battRequired = this.scene === 'spaceship_hub' ? 1 : BATTERIES_REQUIRED;
       goals.push(
