@@ -1702,6 +1702,33 @@ export class SceneManager {
     });
   }
 
+  renderRelicPreview(canvas: HTMLCanvasElement, orbType: 'water' | 'fire' | 'moon'): void {
+    const w = canvas.clientWidth || 80;
+    const h = canvas.clientHeight || 80;
+
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(w, h, false);
+    renderer.setClearColor(0x000000, 0);
+
+    const scene = new THREE.Scene();
+    scene.add(new THREE.AmbientLight(0xffffff, 0.7));
+    const dl = new THREE.DirectionalLight(0xffffff, 2.2);
+    dl.position.set(2, 3, 2.5);
+    scene.add(dl);
+
+    const cam = new THREE.PerspectiveCamera(45, w / h, 0.1, 20);
+    cam.position.set(0, 0.3, 1.8);
+    cam.lookAt(0, 0.1, 0);
+
+    const mesh = this.buildRelic(orbType);
+    mesh.rotation.y = this.animT * 1.15;
+    mesh.rotation.x = Math.sin(this.animT * 0.55) * 0.14;
+    scene.add(mesh);
+
+    renderer.render(scene, cam);
+  }
+
   initRelicModal(type: 'water' | 'fire' | 'moon'): void {
     const canvas = document.getElementById('relic-modal-canvas') as HTMLCanvasElement | null;
     if (!canvas) return;

@@ -38,6 +38,7 @@ export class Game {
   mode: SceneMode = 'menu';
   paused = false;
   relicModalShowing = false;
+  endingModalShowing = false;
   introStep = 1;
 
   player: PlayerState = { x: 0, z: 0, vx: 0, vz: 0 };
@@ -293,6 +294,7 @@ export class Game {
 
   private goHome(): void {
     document.getElementById('ending-modal')!.classList.add('hidden');
+    this.endingModalShowing = false;
     this.flags = {
       orbs: { water: false, fire: false, moon: false },
       batteriesThisHub: 0,
@@ -1216,8 +1218,10 @@ export class Game {
       this.ui.renderOrbs(this.flags.orbs, true);
 
       // Show the ending modal with closing reflection when tree is fully grown
-      if (this.ritualTimer > 3.5 && !this.relicModalShowing) {
+      if (this.ritualTimer > 3.5 && !this.relicModalShowing && !this.endingModalShowing) {
+        this.endingModalShowing = true;
         this.ui.showEndingModal();
+        this.ui.renderEndingRelics(this.flags.orbs);
       }
 
       // Transition to ending after animation completes

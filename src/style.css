@@ -802,11 +802,36 @@ body,
   max-width: 36rem;
 }
 
+.ending-modal-relics {
+  display: flex;
+  gap: 1.2rem;
+  justify-content: center;
+  margin: 1.2rem 0;
+}
+
+.ending-relic-slot {
+  width: 80px;
+  height: 80px;
+  background: rgba(68, 221, 255, 0.08);
+  border: 1px solid rgba(68, 221, 255, 0.2);
+  border-radius: 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.ending-relic-preview-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
 .ending-modal-stats {
   display: flex;
   gap: 1.5rem;
   justify-content: center;
-  margin: 0.4rem 0;
+  margin: 1rem 0 0 0;
   flex-wrap: wrap;
 }
 
@@ -829,24 +854,6 @@ body,
   font-size: 1.1rem;
   font-weight: 700;
   color: rgba(136, 221, 255, 0.9);
-}
-
-.ending-modal-stars {
-  display: flex;
-  gap: 0.4rem;
-  justify-content: center;
-  margin: 0.6rem 0;
-  font-size: 1.8rem;
-}
-
-.star {
-  color: rgba(255, 255, 255, 0.15);
-  transition: color 0.3s ease;
-}
-
-.star.filled {
-  color: #ffc107;
-  text-shadow: 0 0 8px rgba(255, 193, 7, 0.4);
 }
 
 .ending-home-btn {

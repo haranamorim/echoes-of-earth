@@ -91,6 +91,25 @@ export class UI {
     this.setLocation('');
   }
 
+  renderEndingRelics(orbs: Record<string, boolean>): void {
+    if (!this.world) return;
+
+    const orbTypes: ('water' | 'fire' | 'moon')[] = ['water', 'fire', 'moon'];
+    for (const orbType of orbTypes) {
+      const canvas = document.getElementById(`ending-relic-canvas-${orbType}`) as HTMLCanvasElement;
+      if (!canvas) continue;
+
+      const has = orbs[orbType];
+      if (!has) {
+        const ctx = canvas.getContext('2d');
+        if (ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
+        continue;
+      }
+
+      this.world.renderRelicPreview(canvas, orbType);
+    }
+  }
+
   setSignal(text: string, answered: boolean): void {
     this.signalText.textContent = text;
     this.earthSignal.classList.toggle('answered', answered);

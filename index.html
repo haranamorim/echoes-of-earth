@@ -239,11 +239,19 @@
             Earth breathes again. The signal has gone quiet — because it no longer needs to call.
           </p>
 
-          <div class="ending-modal-stats">
-            <div class="stat-item">
-              <div class="stat-label">Relics Collected</div>
-              <div class="stat-value" id="ending-stat-relics">12 / 12</div>
+          <div class="ending-modal-relics">
+            <div class="ending-relic-slot" id="ending-relic-water">
+              <canvas id="ending-relic-canvas-water" class="ending-relic-preview-canvas"></canvas>
             </div>
+            <div class="ending-relic-slot" id="ending-relic-fire">
+              <canvas id="ending-relic-canvas-fire" class="ending-relic-preview-canvas"></canvas>
+            </div>
+            <div class="ending-relic-slot" id="ending-relic-moon">
+              <canvas id="ending-relic-canvas-moon" class="ending-relic-preview-canvas"></canvas>
+            </div>
+          </div>
+
+          <div class="ending-modal-stats">
             <div class="stat-item">
               <div class="stat-label">Fuel Spent</div>
               <div class="stat-value" id="ending-stat-fuel">4,820 u</div>
@@ -252,12 +260,6 @@
               <div class="stat-label">Ships Evaded</div>
               <div class="stat-value" id="ending-stat-ships">39</div>
             </div>
-          </div>
-
-          <div class="ending-modal-stars">
-            <span class="star filled">★</span>
-            <span class="star filled">★</span>
-            <span class="star filled">★</span>
           </div>
 
           <button id="btn-ending-home" class="btn-start ending-home-btn" type="button">Back Home</button>
