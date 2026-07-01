@@ -1696,7 +1696,7 @@ export class SceneManager {
       halley: { baseCol: [0.7, 0.85, 0.95], accentCol: [0.4, 0.6, 0.8], detailFn: (x, _y, z) => Math.sin(x * 0.4) * 0.3 + Math.cos(z * 0.35) * 0.2 },
       mars: { baseCol: [0.9, 0.55, 0.35], accentCol: [0.8, 0.4, 0.2], detailFn: (x, _y, z) => Math.sin(x * 0.5 + z * 0.3) * 0.4 },
       moon: { baseCol: [0.85, 0.85, 0.9], accentCol: [0.6, 0.6, 0.7], detailFn: (x, _y, z) => Math.sin(x * 0.6) * Math.cos(z * 0.4) * 0.35 },
-      earth: { baseCol: [0.3, 0.7, 0.4], accentCol: [0.2, 0.5, 0.3], detailFn: (x, _y, z) => Math.sin(x * 0.45) * 0.25 + Math.cos(z * 0.38) * 0.2 },
+      earth: { baseCol: [0.45, 0.75, 0.5], accentCol: [0.35, 0.6, 0.38], detailFn: (x, _y, z) => Math.sin(x * 0.45) * 0.25 + Math.cos(z * 0.38) * 0.2 },
     };
 
     const key = sceneId.includes('halley') ? 'halley' : sceneId.includes('mars') ? 'mars' : sceneId.includes('moon') ? 'moon' : 'earth';
@@ -1963,108 +1963,133 @@ export class SceneManager {
         this.scene.add(rock);
       }
     } else if (theme === 'earth') {
-      // Burned/charred dead trees (destroyed)
-      for (let i = 0; i < 20; i++) {
-        const lat = (rng() - 0.5) * Math.PI * 0.6;
-        const lon = rng() * Math.PI * 2;
-        const x = Math.cos(lat) * Math.cos(lon) * r;
-        const y = Math.sin(lat) * r;
-        const z = Math.cos(lat) * Math.sin(lon) * r;
-        const deadTree = new THREE.Mesh(
-          new THREE.ConeGeometry(0.12 + rng() * 0.08, 0.4 + rng() * 0.3, 6, 1),
-          new THREE.MeshStandardMaterial({ color: 0x2a2420, emissive: 0x1a1410, emissiveIntensity: 0.08, roughness: 0.95, flatShading: true }),
-        );
-        deadTree.castShadow = true;
-        deadTree.receiveShadow = true;
-        deadTree.position.set(x, y, z);
-        deadTree.lookAt(x * 1.15, y * 1.15, z * 1.15);
-        deadTree.rotation.z += (rng() - 0.5) * 0.6; // Tilted/fallen trees
-        this.scene.add(deadTree);
-      }
-
-      // Massive impact craters
-      for (let i = 0; i < 28; i++) {
-        const lat = (rng() - 0.5) * Math.PI * 0.6;
-        const lon = rng() * Math.PI * 2;
-        const x = Math.cos(lat) * Math.cos(lon) * r;
-        const y = Math.sin(lat) * r;
-        const z = Math.cos(lat) * Math.sin(lon) * r;
-        const craterSize = 0.6 + rng() * 1.2;
-        const crater = new THREE.Mesh(
-          new THREE.TorusGeometry(craterSize, 0.15, 6, 24),
-          new THREE.MeshStandardMaterial({ color: 0x4a3a2a, roughness: 0.98, flatShading: true }),
-        );
-        crater.castShadow = true;
-        crater.receiveShadow = true;
-        crater.position.set(x, y, z);
-        crater.lookAt(x * 1.1, y * 1.1, z * 1.1);
-        this.scene.add(crater);
-
-        // Crater floor (dark depression)
-        const floor = new THREE.Mesh(
-          new THREE.SphereGeometry(craterSize * 0.65, 8, 8),
-          new THREE.MeshStandardMaterial({ color: 0x1a1410, roughness: 0.99, flatShading: true }),
-        );
-        floor.scale.setScalar(0.9);
-        floor.position.set(x, y, z);
-        floor.position.copy(floor.position.addScaledVector(new THREE.Vector3(x, y, z).normalize(), -0.3));
-        this.scene.add(floor);
-      }
-
-      // Rubble and ruins scattered across
-      for (let i = 0; i < 70; i++) {
-        const lat = (rng() - 0.5) * Math.PI * 0.6;
-        const lon = rng() * Math.PI * 2;
-        const x = Math.cos(lat) * Math.cos(lon) * r;
-        const y = Math.sin(lat) * r;
-        const z = Math.cos(lat) * Math.sin(lon) * r;
-        const rubble = new THREE.Mesh(
-          new THREE.IcosahedronGeometry(0.08 + rng() * 0.22, 0),
-          new THREE.MeshStandardMaterial({
-            color: [0x5a4a3a, 0x4a3a2a, 0x6a5a4a, 0x3a3a2a][Math.floor(rng() * 4)],
-            roughness: 0.95,
-            flatShading: true,
-          }),
-        );
-        rubble.castShadow = true;
-        rubble.receiveShadow = true;
-        rubble.position.set(x, y, z);
-        rubble.rotation.set(rng() * Math.PI, rng() * Math.PI, rng() * Math.PI);
-        this.scene.add(rubble);
-      }
-
-      // Burned ash/dust patches
+      // Living green trees (recovery)
       for (let i = 0; i < 35; i++) {
         const lat = (rng() - 0.5) * Math.PI * 0.6;
         const lon = rng() * Math.PI * 2;
         const x = Math.cos(lat) * Math.cos(lon) * r;
         const y = Math.sin(lat) * r;
         const z = Math.cos(lat) * Math.sin(lon) * r;
-        const ash = new THREE.Mesh(
-          new THREE.ConeGeometry(0.12 + rng() * 0.18, 0.08 + rng() * 0.08, 4, 1),
-          new THREE.MeshStandardMaterial({ color: 0x3a3a32, roughness: 0.99, flatShading: true }),
+
+        // Tree canopy (green foliage)
+        const canopy = new THREE.Mesh(
+          new THREE.ConeGeometry(0.18 + rng() * 0.12, 0.45 + rng() * 0.25, 8, 1),
+          new THREE.MeshStandardMaterial({
+            color: 0x3a7a2a + Math.floor(rng() * 0x200000),
+            emissive: 0x2a5a1a,
+            emissiveIntensity: 0.12,
+            roughness: 0.65,
+            flatShading: true
+          }),
         );
-        ash.castShadow = true;
-        ash.position.set(x, y, z);
-        ash.lookAt(x * 1.08, y * 1.08, z * 1.08);
-        this.scene.add(ash);
+        canopy.castShadow = true;
+        canopy.receiveShadow = true;
+        canopy.position.set(x, y, z);
+        canopy.lookAt(x * 1.15, y * 1.15, z * 1.15);
+        this.scene.add(canopy);
+
+        // Tree trunk (brown)
+        const trunk = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.05 + rng() * 0.04, 0.08, 0.2 + rng() * 0.15, 5),
+          new THREE.MeshStandardMaterial({
+            color: 0x5a4a3a,
+            roughness: 0.8,
+            flatShading: true
+          }),
+        );
+        trunk.castShadow = true;
+        trunk.receiveShadow = true;
+        trunk.position.copy(new THREE.Vector3(x, y, z).normalize().multiplyScalar(r)).add(new THREE.Vector3(x, y, z).normalize().multiplyScalar(0.08));
+        trunk.lookAt(x * 1.15, y * 1.15, z * 1.15);
+        this.scene.add(trunk);
       }
 
-      // Rare patches of hardy vegetation trying to survive
-      for (let i = 0; i < 12; i++) {
+      // Green grass patches (areas of vegetation)
+      for (let i = 0; i < 50; i++) {
         const lat = (rng() - 0.5) * Math.PI * 0.6;
         const lon = rng() * Math.PI * 2;
         const x = Math.cos(lat) * Math.cos(lon) * r;
         const y = Math.sin(lat) * r;
         const z = Math.cos(lat) * Math.sin(lon) * r;
-        const survivor = new THREE.Mesh(
-          new THREE.ConeGeometry(0.06, 0.1, 3, 1),
-          new THREE.MeshStandardMaterial({ color: 0x554433, emissive: 0x332211, emissiveIntensity: 0.1, roughness: 0.8, flatShading: true }),
+        const grassSize = 0.4 + rng() * 0.8;
+
+        const grass = new THREE.Mesh(
+          new THREE.SphereGeometry(grassSize, 5, 5),
+          new THREE.MeshStandardMaterial({
+            color: 0x4a8a3a + Math.floor(rng() * 0x300000),
+            emissive: 0x3a6a2a,
+            emissiveIntensity: 0.08,
+            transparent: true,
+            opacity: 0.6 + rng() * 0.2,
+            roughness: 0.85,
+            flatShading: true,
+          }),
         );
-        survivor.castShadow = true;
-        survivor.position.set(x, y, z);
-        survivor.lookAt(x * 1.08, y * 1.08, z * 1.08);
-        this.scene.add(survivor);
+        grass.castShadow = false;
+        grass.receiveShadow = true;
+        grass.position.set(x, y, z);
+        this.scene.add(grass);
+      }
+
+      // Butterflies (animated creatures)
+      for (let i = 0; i < 25; i++) {
+        const lat = (rng() - 0.5) * Math.PI * 0.6;
+        const lon = rng() * Math.PI * 2;
+        const x = Math.cos(lat) * Math.cos(lon) * r;
+        const y = Math.sin(lat) * r;
+        const z = Math.cos(lat) * Math.sin(lon) * r;
+
+        // Butterfly body
+        const body = new THREE.Mesh(
+          new THREE.SphereGeometry(0.03, 4, 4),
+          new THREE.MeshStandardMaterial({
+            color: 0x2a2a2a,
+            roughness: 0.6,
+            flatShading: true
+          }),
+        );
+
+        // Left wing
+        const leftWing = new THREE.Mesh(
+          new THREE.PlaneGeometry(0.12, 0.14),
+          new THREE.MeshStandardMaterial({
+            color: [0xff6b35, 0xf7931e, 0xfdb750, 0xff006e][Math.floor(rng() * 4)],
+            emissive: [0xcc5522, 0xd67a0d, 0xdd9a3f, 0xcc0055][Math.floor(rng() * 4)],
+            emissiveIntensity: 0.15,
+            side: THREE.DoubleSide,
+            roughness: 0.5,
+            flatShading: true,
+          }),
+        );
+        leftWing.position.set(-0.08, 0, 0);
+
+        // Right wing
+        const rightWing = new THREE.Mesh(
+          new THREE.PlaneGeometry(0.12, 0.14),
+          new THREE.MeshStandardMaterial({
+            color: [0xff6b35, 0xf7931e, 0xfdb750, 0xff006e][Math.floor(rng() * 4)],
+            emissive: [0xcc5522, 0xd67a0d, 0xdd9a3f, 0xcc0055][Math.floor(rng() * 4)],
+            emissiveIntensity: 0.15,
+            side: THREE.DoubleSide,
+            roughness: 0.5,
+            flatShading: true,
+          }),
+        );
+        rightWing.position.set(0.08, 0, 0);
+
+        const butterfly = new THREE.Group();
+        butterfly.add(body);
+        butterfly.add(leftWing);
+        butterfly.add(rightWing);
+        butterfly.position.set(x, y, z);
+        butterfly.lookAt(x * 1.1, y * 1.1, z * 1.1);
+
+        this.scene.add(butterfly);
+
+        // Store butterfly for animation
+        const phase = rng() * Math.PI * 2;
+        const speed = 0.5 + rng() * 0.5;
+        butterfly.userData = { phase, speed, originalPos: new THREE.Vector3(x, y, z) };
       }
     }
   }
@@ -2803,9 +2828,37 @@ export class SceneManager {
       }
     }
 
+    this.updateButterflies();
     this.updateMarsAliens(0.016);
     this.updateStarTwinkle();
     this.renderer.render(this.scene, this.camera);
+  }
+
+  private updateButterflies(): void {
+    this.scene.traverse((obj) => {
+      if (obj.userData?.phase !== undefined) {
+        const data = obj.userData;
+        data.phase += data.speed * 0.016;
+
+        // Fluttering wing animation
+        const leftWing = obj.children[1];
+        const rightWing = obj.children[2];
+        if (leftWing && rightWing) {
+          const wingFlap = Math.sin(data.phase * 8) * 0.5;
+          leftWing.rotation.z = -0.3 + wingFlap * 0.4;
+          rightWing.rotation.z = 0.3 + wingFlap * 0.4;
+        }
+
+        // Gentle floating motion
+        const floatX = Math.sin(data.phase) * 2;
+        const floatY = Math.cos(data.phase * 0.7) * 1.5;
+        const floatZ = Math.cos(data.phase * 0.5) * 1.8;
+        obj.position.copy(data.originalPos);
+        obj.position.x += floatX;
+        obj.position.y += floatY;
+        obj.position.z += floatZ;
+      }
+    });
   }
 
   private updateStarTwinkle(): void {
