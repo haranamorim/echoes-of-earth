@@ -1967,45 +1967,46 @@ export class SceneManager {
         this.scene.add(rock);
       }
     } else if (theme === 'earth') {
-      // Dead trees with better detail and variation
-      for (let i = 0; i < 35; i++) {
-        const lat = (rng() - 0.5) * Math.PI * 0.6;
+      // Dead forest with cone-shaped trees
+      // Create a forest-like distribution pattern
+      const forestDensity = 60;
+      for (let i = 0; i < forestDensity; i++) {
+        const lat = (rng() - 0.5) * Math.PI * 0.5;
         const lon = rng() * Math.PI * 2;
         const x = Math.cos(lat) * Math.cos(lon) * r;
         const y = Math.sin(lat) * r;
         const z = Math.cos(lat) * Math.sin(lon) * r;
 
-        // Tree trunk
+        // Cone-shaped dead tree with varying heights
+        const treeHeight = 0.5 + rng() * 0.6;
+        const treeRadius = 0.1 + rng() * 0.08;
         const deadTree = new THREE.Mesh(
-          new THREE.ConeGeometry(0.12 + rng() * 0.08, 0.4 + rng() * 0.3, 6, 1),
+          new THREE.ConeGeometry(treeRadius, treeHeight, 8, 2),
           new THREE.MeshStandardMaterial({
-            color: 0x1a1410 + Math.floor(rng() * 0x3a3a3a),
-            roughness: 0.95,
+            color: 0x4a3a2a + Math.floor(rng() * 0x2a2020),
+            roughness: 0.92,
             flatShading: true
           }),
         );
         deadTree.castShadow = true;
         deadTree.receiveShadow = true;
         deadTree.position.set(x, y, z);
-        deadTree.lookAt(x * 1.15, y * 1.15, z * 1.15);
-        deadTree.rotation.z += (rng() - 0.5) * 0.9;
+        deadTree.lookAt(x * 1.1, y * 1.1, z * 1.1);
+        deadTree.rotation.z += (rng() - 0.5) * 0.4; // Less tilt for forest look
         this.scene.add(deadTree);
 
-        // Dead branches sticking out
-        for (let b = 0; b < 2; b++) {
-          const branch = new THREE.Mesh(
-            new THREE.ConeGeometry(0.04, 0.25, 3),
-            new THREE.MeshStandardMaterial({
-              color: 0x0a0a08,
-              roughness: 0.98,
-              flatShading: true
-            }),
-          );
-          branch.position.copy(deadTree.position);
-          branch.position.y += 0.15 + b * 0.15;
-          branch.rotation.z = (rng() - 0.5) * Math.PI;
-          this.scene.add(branch);
-        }
+        // Thin brown trunk
+        const trunk = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.04, 0.05, treeHeight * 0.3, 4),
+          new THREE.MeshStandardMaterial({
+            color: 0x3a2a1a,
+            roughness: 0.88,
+            flatShading: true
+          }),
+        );
+        trunk.position.copy(deadTree.position);
+        trunk.position.y -= treeHeight * 0.35;
+        this.scene.add(trunk);
       }
 
       // Scattered bones
@@ -2031,134 +2032,52 @@ export class SceneManager {
         this.scene.add(bone);
       }
 
-      // Mountains and hills with varied sizes
-      for (let i = 0; i < 16; i++) {
-        const lat = (rng() - 0.5) * Math.PI * 0.6;
+      // Rocks and boulders scattered in forest
+      for (let i = 0; i < 40; i++) {
+        const lat = (rng() - 0.5) * Math.PI * 0.5;
         const lon = rng() * Math.PI * 2;
         const x = Math.cos(lat) * Math.cos(lon) * r;
         const y = Math.sin(lat) * r;
         const z = Math.cos(lat) * Math.sin(lon) * r;
-        const hillSize = 1 + rng() * 2;
+        const rockSize = 0.15 + rng() * 0.35;
 
-        const hill = new THREE.Mesh(
-          new THREE.IcosahedronGeometry(hillSize, 2),
+        const rock = new THREE.Mesh(
+          new THREE.IcosahedronGeometry(rockSize, 1),
           new THREE.MeshStandardMaterial({
-            color: 0x5a4a3a + Math.floor(rng() * 0x3a2a2a),
-            roughness: 0.92,
+            color: 0x6a5a4a + Math.floor(rng() * 0x3a2a2a),
+            roughness: 0.88,
             flatShading: true
           }),
         );
-        hill.castShadow = true;
-        hill.receiveShadow = true;
-        hill.position.set(x, y, z);
-        hill.scale.y *= 0.5; // Flattened terrain
-        this.scene.add(hill);
+        rock.castShadow = true;
+        rock.receiveShadow = true;
+        rock.position.set(x, y, z);
+        rock.rotation.set(rng() * Math.PI, rng() * Math.PI, rng() * Math.PI);
+        this.scene.add(rock);
       }
 
-      // Destroyed buildings with more detail
-      for (let i = 0; i < 18; i++) {
-        const lat = (rng() - 0.5) * Math.PI * 0.6;
+      // Small scattered debris and twigs on forest floor
+      for (let i = 0; i < 60; i++) {
+        const lat = (rng() - 0.5) * Math.PI * 0.5;
         const lon = rng() * Math.PI * 2;
         const x = Math.cos(lat) * Math.cos(lon) * r;
         const y = Math.sin(lat) * r;
         const z = Math.cos(lat) * Math.sin(lon) * r;
 
-        const buildingSize = 0.7 + rng() * 0.6;
-        const building = new THREE.Mesh(
-          new THREE.BoxGeometry(buildingSize, buildingSize * 1.8, buildingSize * 0.9),
+        const debrisSize = 0.03 + rng() * 0.12;
+        const debris = new THREE.Mesh(
+          new THREE.IcosahedronGeometry(debrisSize, 0),
           new THREE.MeshStandardMaterial({
-            color: 0x6a5a4a + Math.floor(rng() * 0x3a2a1a),
-            roughness: 0.9,
-            flatShading: true
-          }),
-        );
-        building.castShadow = true;
-        building.receiveShadow = true;
-        building.position.set(x, y, z);
-        building.rotation.z = (rng() - 0.5) * 0.8;
-        building.rotation.x = (rng() - 0.5) * 0.4;
-        this.scene.add(building);
-
-        // Broken windows
-        for (let w = 0; w < 4; w++) {
-          const window = new THREE.Mesh(
-            new THREE.BoxGeometry(0.18, 0.18, 0.08),
-            new THREE.MeshStandardMaterial({
-              color: 0x0a0a0a,
-              roughness: 0.2,
-              metalness: 0.5,
-              flatShading: true
-            }),
-          );
-          window.position.copy(building.position);
-          window.position.x += (rng() - 0.5) * buildingSize * 0.8;
-          window.position.y += (rng() - 0.5) * buildingSize * 1.2;
-          this.scene.add(window);
-        }
-      }
-
-      // Broken cars with more detail
-      for (let i = 0; i < 12; i++) {
-        const lat = (rng() - 0.5) * Math.PI * 0.6;
-        const lon = rng() * Math.PI * 2;
-        const x = Math.cos(lat) * Math.cos(lon) * r;
-        const y = Math.sin(lat) * r;
-        const z = Math.cos(lat) * Math.sin(lon) * r;
-
-        const carBody = new THREE.Mesh(
-          new THREE.BoxGeometry(0.4, 0.25, 0.7),
-          new THREE.MeshStandardMaterial({
-            color: 0x1a1a1a + Math.floor(rng() * 0x4a4a4a),
-            roughness: 0.82,
-            flatShading: true
-          }),
-        );
-        carBody.castShadow = true;
-        carBody.receiveShadow = true;
-        carBody.position.set(x, y, z);
-        carBody.rotation.z = (rng() - 0.5) * 1.5;
-        this.scene.add(carBody);
-
-        // Wheels
-        for (let w = 0; w < 2; w++) {
-          const wheel = new THREE.Mesh(
-            new THREE.CylinderGeometry(0.1, 0.1, 0.08, 10),
-            new THREE.MeshStandardMaterial({
-              color: 0x0a0a0a,
-              roughness: 0.95,
-              flatShading: true
-            }),
-          );
-          wheel.position.copy(carBody.position);
-          wheel.position.x += (w === 0 ? -0.18 : 0.18);
-          wheel.position.y -= 0.18;
-          wheel.rotation.z = Math.PI / 2;
-          this.scene.add(wheel);
-        }
-      }
-
-      // Rubble and debris - varied sizes and distribution
-      for (let i = 0; i < 100; i++) {
-        const lat = (rng() - 0.5) * Math.PI * 0.6;
-        const lon = rng() * Math.PI * 2;
-        const x = Math.cos(lat) * Math.cos(lon) * r;
-        const y = Math.sin(lat) * r;
-        const z = Math.cos(lat) * Math.sin(lon) * r;
-
-        const rubbleSize = 0.04 + rng() * 0.2;
-        const rubble = new THREE.Mesh(
-          new THREE.IcosahedronGeometry(rubbleSize, Math.floor(rng() * 1)),
-          new THREE.MeshStandardMaterial({
-            color: [0x5a4a3a, 0x4a3a2a, 0x6a5a4a, 0x3a2a1a, 0x7a6a5a][Math.floor(rng() * 5)],
+            color: 0x4a3a2a + Math.floor(rng() * 0x2a1a1a),
             roughness: 0.95,
             flatShading: true
           }),
         );
-        rubble.castShadow = true;
-        rubble.receiveShadow = true;
-        rubble.position.set(x, y, z);
-        rubble.rotation.set(rng() * Math.PI, rng() * Math.PI, rng() * Math.PI);
-        this.scene.add(rubble);
+        debris.castShadow = true;
+        debris.receiveShadow = true;
+        debris.position.set(x, y, z);
+        debris.rotation.set(rng() * Math.PI, rng() * Math.PI, rng() * Math.PI);
+        this.scene.add(debris);
       }
     } else if (theme === 'cave') {
       // Mystical cave with stalactites, stalagmites, and cosmic space effects
