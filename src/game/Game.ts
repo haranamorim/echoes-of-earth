@@ -20,12 +20,16 @@ import { DevMenu } from './DevMenu';
 
 let hazardId = 0;
 let pickupId = 0;
+let projectileId = 0;
 
 function hid(): string {
   return `h${hazardId++}`;
 }
 function pid(): string {
   return `p${pickupId++}`;
+}
+function projid(): string {
+  return `proj${projectileId++}`;
 }
 
 export class Game {
@@ -149,9 +153,7 @@ export class Game {
     document.getElementById('btn-start-over')!.addEventListener('click', () => {
       this.paused = false;
       this.ui.toggleMenu(false);
-      this.flags = { orbs: { water: false, fire: false, moon: false }, batteriesThisHub: 0, ritualStep: 0, landingHits: 0 };
-      this.hearts = MAX_HEARTS;
-      this.fuel = FUEL_MAX;
+      this.resetGameState();
       this.goTo('spaceship_hub');
     });
 
@@ -173,6 +175,12 @@ export class Game {
     quickNav.classList.toggle('hidden');
   }
 
+  private resetGameState(): void {
+    this.flags = { orbs: { water: false, fire: false, moon: false }, batteriesThisHub: 0, ritualStep: 0, landingHits: 0 };
+    this.hearts = MAX_HEARTS;
+    this.fuel = FUEL_MAX;
+  }
+
   private setupStartScreenParallax(): void {
     const startScreen = document.getElementById('start-screen');
     const startContent = document.querySelector('.start-content') as HTMLElement;
@@ -181,7 +189,11 @@ export class Game {
 
     if (!startScreen || !startContent) return;
 
-    document.addEventListener('mousemove', (e: MouseEvent) => {
+    let lastTime = 0;
+    const handler = (e: MouseEvent) => {
+      const now = performance.now();
+      if (now - lastTime < 16) return; // Throttle to ~60fps
+
       if (!startScreen.classList.contains('active')) return;
 
       const centerX = window.innerWidth / 2;
@@ -196,7 +208,10 @@ export class Game {
       startContent.style.transform = `translate(${moveX}px, ${moveY}px)`;
       if (titleTop) titleTop.style.transform = `translate(${moveX * 0.6}px, ${moveY * 0.6}px)`;
       if (titleMain) titleMain.style.transform = `translate(${moveX * 0.8}px, ${moveY * 0.8}px)`;
-    });
+      lastTime = now;
+    };
+
+    document.addEventListener('mousemove', handler);
   }
 
   private closeMenu(): void {
@@ -277,14 +292,7 @@ export class Game {
   }
 
   replay(): void {
-    this.flags = {
-      orbs: { water: false, fire: false, moon: false },
-      batteriesThisHub: 0,
-      ritualStep: 0,
-      landingHits: 0,
-    };
-    this.hearts = MAX_HEARTS;
-    this.fuel = FUEL_MAX;
+    this.resetGameState();
     this.ui.showStart();
     this.scene = 'start_screen';
     this.mode = 'menu';
@@ -295,14 +303,7 @@ export class Game {
   private goHome(): void {
     document.getElementById('ending-modal')!.classList.add('hidden');
     this.endingModalShowing = false;
-    this.flags = {
-      orbs: { water: false, fire: false, moon: false },
-      batteriesThisHub: 0,
-      ritualStep: 0,
-      landingHits: 0,
-    };
-    this.hearts = MAX_HEARTS;
-    this.fuel = FUEL_MAX;
+    this.resetGameState();
     this.ui.showStart();
     this.scene = 'start_screen';
     this.mode = 'menu';
@@ -1068,7 +1069,7 @@ export class Game {
         const dist = Math.hypot(dx, dz);
         if (dist > 0.1) {
           this.projectiles.push({
-            id: `proj${this.projectiles.length}`,
+            id: projid(),
             x: ufo.x,
             z: ufo.z,
             vx: (dx / dist) * 8,
@@ -1172,12 +1173,12 @@ export class Game {
     this.tryGate();
   }
 
-  private updateWalk(dt: number): void {
+  private updateWalk(dt: number, now: number): void {
     const oldX = this.player.x;
     const oldZ = this.player.z;
     this.updateMovement(dt, 62, 30, 0.76);
     this.checkCollisions(oldX, oldZ);
-    const guideZ = this.walkTargetZ + 3 + Math.sin(Date.now() * 0.002) * 0.5;
+    const guideZ = this.walkTargetZ + 3 + Math.sin(now * 0.002) * 0.5;
     this.world.setGuideLight(0, guideZ, true);
 
     if (this.player.z < this.walkTargetZ + 5) {
@@ -1253,7 +1254,7 @@ export class Game {
 
     if (this.mode === 'hub') this.updateHub(dt);
     else if (this.mode === 'travel') this.updateTravel(dt);
-    else if (this.mode === 'walk') this.updateWalk(dt);
+    else if (this.mode === 'walk') this.updateWalk(dt, now);
     else if (this.mode === 'ritual') this.updateRitual(dt);
 
     if (this.speedBoostTimer > 0) this.speedBoostTimer -= dt;
