@@ -69,6 +69,10 @@ export class SceneManager {
   private ambientLight!: THREE.AmbientLight;
   private sunLight!    : THREE.DirectionalLight;
 
+  // ── Reusable temp vectors (optimization) ─────────────────────────────────
+  private readonly tempVec3 = new THREE.Vector3();
+  private isSphericalWorld = false;
+
   // ── Ship movement trail ──────────────────────────────────────────────────
   private readonly trailRingGeo = new THREE.TorusGeometry(0.68, 0.028, 4, 24);
   private shipTrail   : TrailParticle[] = [];
@@ -1744,6 +1748,7 @@ export class SceneManager {
   }
 
   setGround(size = 80, visible = true): void {
+    this.isSphericalWorld = false;
     if (this.ground) this.scene.remove(this.ground);
     const segs = 28;
     const geo = new THREE.PlaneGeometry(size, size, segs, segs);
@@ -1778,6 +1783,7 @@ export class SceneManager {
   }
 
   setSphericalWorld(sceneId: SceneId): void {
+    this.isSphericalWorld = true;
     if (this.ground) this.scene.remove(this.ground);
     const r = this.sphereRadius;
     const geo = new THREE.IcosahedronGeometry(r, 4);
@@ -2535,12 +2541,10 @@ export class SceneManager {
       }
 
       // For spherical worlds, place pickup on sphere surface
-      const isSpherical = this.ground && (this.ground.geometry as THREE.IcosahedronGeometry).type === 'IcosahedronGeometry';
-      if (isSpherical) {
-        const pos = new THREE.Vector3(p.x, 0, p.z).normalize().multiplyScalar(this.sphereRadius);
-        const surfaceNormal = pos.clone().normalize();
-        const offset = surfaceNormal.multiplyScalar(0.5);
-        mesh.position.copy(pos).add(offset);
+      if (this.isSphericalWorld) {
+        this.tempVec3.set(p.x, 0, p.z).normalize().multiplyScalar(this.sphereRadius);
+        const surfaceNormal = this.tempVec3.clone().normalize();
+        mesh.position.copy(this.tempVec3).add(surfaceNormal.multiplyScalar(0.5));
         const bob = Math.sin(this.animT * 2.2 + p.x * 0.5) * 0.12;
         mesh.position.addScaledVector(surfaceNormal, bob);
       } else {
@@ -2714,7 +2718,7 @@ export class SceneManager {
       }
       mesh.position.set(h.x, h.kind === 'flare' ? 0.2 : 0, h.z);
       if (h.kind === 'blackhole') {
-        const scale = 1 + Math.sin(Date.now() * 0.004) * 0.05;
+        const scale = 1 + Math.sin(this.animT * 3.2) * 0.05;
         mesh.scale.setScalar(scale);
       }
       if (h.kind === 'flare') {
