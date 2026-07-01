@@ -763,8 +763,10 @@ export class Game {
       // fixed holes spawned in goTo
     } else if (leg === 'leg_03_solarflares') {
       this.flareCycle += dt;
-      if (this.flareCycle > 3.8) {
+      // Spawn solar flares more frequently
+      if (this.flareCycle > 2.5) {
         this.flareCycle = 0;
+        // Main solar flare
         this.hazards.push({
           id: hid(),
           x: (Math.random() - 0.5) * 12,
@@ -776,6 +778,35 @@ export class Game {
           telegraph: 0,
           active: false,
         });
+
+        // Add asteroid obstacles between flares for more challenge
+        for (let i = 0; i < 3; i++) {
+          this.hazards.push({
+            id: hid(),
+            x: (Math.random() - 0.5) * 14,
+            z: this.player.z - 15 - i * 3,
+            vx: (Math.random() - 0.5) * 0.5,
+            vz: 0.3 + Math.random() * 0.2,
+            radius: 0.25 + Math.random() * 0.35,
+            kind: 'asteroid',
+          });
+        }
+      }
+
+      // Spawn additional debris to fill the path
+      if (this.spawnTimer > 1.2) {
+        this.spawnTimer = 0;
+        for (let i = 0; i < 2; i++) {
+          this.hazards.push({
+            id: hid(),
+            x: (Math.random() - 0.5) * 16,
+            z: this.player.z - 18 - Math.random() * 6,
+            vx: (Math.random() - 0.5) * 0.4,
+            vz: 0.2 + Math.random() * 0.3,
+            radius: 0.2 + Math.random() * 0.28,
+            kind: 'asteroid',
+          });
+        }
       }
     }
 
