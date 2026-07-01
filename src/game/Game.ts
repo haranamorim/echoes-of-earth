@@ -38,6 +38,7 @@ export class Game {
   mode: SceneMode = 'menu';
   paused = false;
   relicModalShowing = false;
+  introStep = 1;
 
   player: PlayerState = { x: 0, z: 0, vx: 0, vz: 0 };
   private isSphericalWorld = false;
@@ -126,6 +127,8 @@ export class Game {
   private bindUI(): void {
     document.getElementById('btn-start')!.addEventListener('click', () => this.showIntroModal());
     document.getElementById('btn-intro-begin')!.addEventListener('click', () => this.startGame());
+    document.getElementById('btn-intro-next')!.addEventListener('click', () => this.advanceIntroStep());
+    document.getElementById('btn-intro-skip')!.addEventListener('click', () => this.skipIntro());
     document.getElementById('btn-replay')!.addEventListener('click', () => this.replay());
     document.getElementById('btn-menu')!.addEventListener('click', () => this.toggleMenu());
     document.getElementById('btn-mute')!.addEventListener('click', () => this.toggleMute());
@@ -202,7 +205,55 @@ export class Game {
 
   showIntroModal(): void {
     this.audio.resume();
+    this.introStep = 1;
+    this.updateIntroUI();
     document.getElementById('intro-modal')!.classList.remove('hidden');
+  }
+
+  private advanceIntroStep(): void {
+    if (this.introStep < 4) {
+      this.introStep++;
+      this.updateIntroUI();
+    }
+  }
+
+  private skipIntro(): void {
+    this.introStep = 4;
+    this.updateIntroUI();
+  }
+
+  private updateIntroUI(): void {
+    document.getElementById('intro-step')!.textContent = String(this.introStep);
+    for (let i = 1; i <= 4; i++) {
+      const dot = document.getElementById(`dot-${i}`);
+      const step = document.getElementById(`intro-step-${i}`);
+      if (dot) {
+        if (i <= this.introStep) {
+          dot.classList.add('active');
+        } else {
+          dot.classList.remove('active');
+        }
+      }
+      if (step) {
+        if (i === this.introStep) {
+          step.classList.remove('hidden');
+        } else {
+          step.classList.add('hidden');
+        }
+      }
+    }
+    const skipBtn = document.getElementById('btn-intro-skip')!;
+    const nextBtn = document.getElementById('btn-intro-next')!;
+    const beginBtn = document.getElementById('btn-intro-begin')!;
+    if (this.introStep === 4) {
+      skipBtn.classList.add('hidden');
+      nextBtn.classList.add('hidden');
+      beginBtn.classList.remove('hidden');
+    } else {
+      skipBtn.classList.remove('hidden');
+      nextBtn.classList.remove('hidden');
+      beginBtn.classList.add('hidden');
+    }
   }
 
   /** Advances the start flow: opens the intro modal, or begins the game if it's already open. */

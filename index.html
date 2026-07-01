@@ -49,7 +49,7 @@
         <div class="intro-panel">
           <div class="intro-header">
             <div class="intro-stepper glass-pill">
-              <span id="intro-step">1</span> / <span id="intro-total">4</span>
+              <span id="intro-step">1</span> / 4
             </div>
             <div class="intro-dots">
               <div class="intro-dot active" id="dot-1"></div>
@@ -59,35 +59,67 @@
             </div>
           </div>
 
-          <span class="intro-tag">Mission Briefing</span>
-          <h2 class="intro-title">ECHOES OF EARTH<sup>®</sup></h2>
-          <p class="intro-story">
-            Earth has gone quiet — its oceans still, its fires cold, its moon silent overhead.
-            You are the last traveler, sent across the solar system to recover three ancient
-            relics and carry them home before the signal fades forever.
-          </p>
-          <div class="intro-divider"></div>
-          <div class="intro-controls">
-            <div class="intro-control">
-              <div class="intro-control-row">
-                <span class="intro-key">↑</span><span class="intro-key">←</span><span class="intro-key">↓</span><span class="intro-key">→</span>
+          <div id="intro-step-1" class="intro-step active">
+            <span class="intro-tag">Mission Briefing</span>
+            <h2 class="intro-title">ECHOES OF EARTH<sup>®</sup></h2>
+            <p class="intro-story">
+              Earth has gone quiet — its oceans still, its fires cold, its moon silent overhead.
+              You are the last traveler, sent across the solar system to recover three ancient
+              relics and carry them home before the signal fades forever.
+            </p>
+          </div>
+
+          <div id="intro-step-2" class="intro-step hidden">
+            <span class="intro-tag">Your Mission</span>
+            <h2 class="intro-title">Collect the Elements</h2>
+            <p class="intro-story">
+              Travel through the asteroid fields, black holes, and solar flares.
+              Seek out the Waterstone, Flameheart, and Lunagems — ancient relics
+              that hold Earth's essence.
+            </p>
+          </div>
+
+          <div id="intro-step-3" class="intro-step hidden">
+            <span class="intro-tag">Survival</span>
+            <h2 class="intro-title">Stay Safe</h2>
+            <p class="intro-story">
+              Avoid hazards and collect fuel to keep your spaceship running.
+              Manage your health — you can take up to 5 hits per journey.
+              Hearts restore your health when you need it most.
+            </p>
+          </div>
+
+          <div id="intro-step-4" class="intro-step hidden">
+            <span class="intro-tag">How to Play</span>
+            <h2 class="intro-title">Controls</h2>
+            <div class="intro-controls">
+              <div class="intro-control">
+                <div class="intro-control-row">
+                  <span class="intro-key">↑</span><span class="intro-key">←</span><span class="intro-key">↓</span><span class="intro-key">→</span>
+                </div>
+                <span class="intro-control-label">Move</span>
               </div>
-              <span class="intro-control-label">Move</span>
-            </div>
-            <div class="intro-control">
-              <div class="intro-control-row"><span class="intro-key intro-key-wide">Space</span></div>
-              <span class="intro-control-label">Jump</span>
-            </div>
-            <div class="intro-control">
-              <div class="intro-control-row"><span class="intro-key intro-key-wide">M</span></div>
-              <span class="intro-control-label">Menu</span>
-            </div>
-            <div class="intro-control">
-              <div class="intro-control-row"><span class="intro-key intro-key-wide">Shift</span></div>
-              <span class="intro-control-label">Speed Boost</span>
+              <div class="intro-control">
+                <div class="intro-control-row"><span class="intro-key intro-key-wide">Space</span></div>
+                <span class="intro-control-label">Jump</span>
+              </div>
+              <div class="intro-control">
+                <div class="intro-control-row"><span class="intro-key intro-key-wide">M</span></div>
+                <span class="intro-control-label">Menu</span>
+              </div>
+              <div class="intro-control">
+                <div class="intro-control-row"><span class="intro-key intro-key-wide">Shift</span></div>
+                <span class="intro-control-label">Speed Boost</span>
+              </div>
             </div>
           </div>
-          <button id="btn-intro-begin" class="btn-start intro-begin-btn" type="button">BEGIN JOURNEY</button>
+
+          <div class="intro-divider"></div>
+          <div class="intro-actions">
+            <button id="btn-intro-skip" class="btn-skip intro-skip-btn" type="button">Skip</button>
+            <button id="btn-intro-next" class="btn-next intro-next-btn" type="button">Next</button>
+            <button id="btn-intro-begin" class="btn-start intro-begin-btn hidden" type="button">BEGIN JOURNEY</button>
+          </div>
         </div>
       </div>
 
