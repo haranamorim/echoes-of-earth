@@ -1221,7 +1221,6 @@ export class Game {
       if (this.ritualTimer > 3.5 && !this.relicModalShowing && !this.endingModalShowing) {
         this.endingModalShowing = true;
         this.ui.showEndingModal();
-        this.ui.renderEndingRelics(this.flags.orbs);
       }
 
       // Transition to ending after animation completes
@@ -1266,6 +1265,11 @@ export class Game {
     this.world.syncHazards(this.hazards);
     this.world.syncProjectiles(this.projectiles);
     this.world.syncAlienUFOs(this.alienUFOs);
+
+    if (this.endingModalShowing) {
+      this.world.renderEndingRelics();
+    }
+
     this.world.updateCamera(this.player, this.legProgress, this.jumpTimer);
     this.world.render();
   }

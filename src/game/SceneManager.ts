@@ -86,6 +86,13 @@ export class SceneManager {
   private relicPrevInited   = false;
   private readonly relicPrevCam = new THREE.PerspectiveCamera(42, 1, 0.1, 20);
 
+  // ── Ending modal relic previews ─────────────────────────────────────────
+  private endingRelicRenderers: THREE.WebGLRenderer[] = [];
+  private endingRelicScenes   : THREE.Scene[]         = [];
+  private endingRelicMeshes   : THREE.Object3D[]      = [];
+  private endingRelicInited   = false;
+  private readonly endingRelicCam = new THREE.PerspectiveCamera(45, 1, 0.1, 20);
+
   // ── Relic modal preview ─────────────────────────────────────────────────
   private relicModalRenderer: THREE.WebGLRenderer | null = null;
   private relicModalScene: THREE.Scene | null = null;
@@ -1699,6 +1706,52 @@ export class SceneManager {
       this.relicPrevMeshes[i].rotation.y = t * 1.15;
       this.relicPrevMeshes[i].rotation.x = Math.sin(t * 0.55) * 0.14;
       renderer.render(this.relicPrevScenes[i], this.relicPrevCam);
+    });
+  }
+
+  initEndingRelics(): void {
+    if (this.endingRelicInited) return;
+    this.endingRelicInited = true;
+
+    const orbTypes: Array<'water' | 'fire' | 'moon'> = ['water', 'fire', 'moon'];
+
+    for (let i = 0; i < 3; i++) {
+      const canvas = document.getElementById(`ending-relic-canvas-${orbTypes[i]}`) as HTMLCanvasElement;
+      if (!canvas) continue;
+
+      const w = canvas.clientWidth || 80;
+      const h = canvas.clientHeight || 80;
+
+      const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.setSize(w, h, false);
+      renderer.setClearColor(0x000000, 0);
+
+      const scene = new THREE.Scene();
+      scene.add(new THREE.AmbientLight(0xffffff, 0.8));
+      const dl = new THREE.DirectionalLight(0xffffff, 2.4);
+      dl.position.set(2, 3, 2.5);
+      scene.add(dl);
+
+      this.endingRelicCam.position.set(0, 0.3, 1.8);
+      this.endingRelicCam.lookAt(0, 0.1, 0);
+
+      const mesh = this.buildRelic(orbTypes[i]);
+      scene.add(mesh);
+
+      this.endingRelicRenderers.push(renderer);
+      this.endingRelicScenes.push(scene);
+      this.endingRelicMeshes.push(mesh);
+    }
+  }
+
+  renderEndingRelics(): void {
+    if (!this.endingRelicInited) this.initEndingRelics();
+
+    this.endingRelicRenderers.forEach((renderer, i) => {
+      this.endingRelicMeshes[i].rotation.y = this.animT * 1.15;
+      this.endingRelicMeshes[i].rotation.x = Math.sin(this.animT * 0.55) * 0.14;
+      renderer.render(this.endingRelicScenes[i], this.endingRelicCam);
     });
   }
 
