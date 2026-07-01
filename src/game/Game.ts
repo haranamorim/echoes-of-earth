@@ -300,6 +300,10 @@ export class Game {
     this.audio.playBackgroundMusic(SOUNDTRACK.startScreen);
   }
 
+  unlockAudio(): void {
+    this.audio.unlockAudio();
+  }
+
   private goHome(): void {
     document.getElementById('ending-modal')!.classList.add('hidden');
     this.endingModalShowing = false;

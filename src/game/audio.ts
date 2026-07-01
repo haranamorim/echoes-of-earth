@@ -12,10 +12,24 @@ export class AudioManager {
   private backgroundMusic: HTMLAudioElement | null = null;
   private currentTrack: SoundtrackId | null = null;
   private isMuted = false;
+  private audioUnlocked = false;
+  private pendingTrack: SoundtrackId | null = null;
 
   private ensure(): AudioContext {
     if (!this.ctx) this.ctx = new AudioContext();
     return this.ctx;
+  }
+
+  unlockAudio(): void {
+    this.audioUnlocked = true;
+    const ctx = this.ensure();
+    if (ctx.state === 'suspended') void ctx.resume();
+    // Play pending track if any
+    if (this.pendingTrack) {
+      const pending = this.pendingTrack;
+      this.pendingTrack = null;
+      this.startTrack(pending);
+    }
   }
 
   resume(): void {
@@ -28,6 +42,12 @@ export class AudioManager {
 
   playBackgroundMusic(trackName: SoundtrackId): void {
     if (this.currentTrack === trackName && this.backgroundMusic && !this.backgroundMusic.paused) {
+      return;
+    }
+
+    // If audio not yet unlocked, save as pending and return
+    if (!this.audioUnlocked) {
+      this.pendingTrack = trackName;
       return;
     }
 
