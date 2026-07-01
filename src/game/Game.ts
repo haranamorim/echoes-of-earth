@@ -1007,14 +1007,18 @@ export class Game {
     const oldX = this.player.x;
     const oldZ = this.player.z;
     this.updateMovement(dt, 54, 26, 0.80);
-    // Auto-advance forward towards the spaceship
-    this.player.z -= 1.5 * dt;
+    // Auto-advance forward towards the spaceship at much faster rate
+    this.player.z -= 8 * dt;
     this.checkCollisions(oldX, oldZ);
     if (this.invuln > 0) this.invuln -= dt;
 
     this.tryPickup();
     this.checkGate();
     this.tryGate();
+    // Auto-open gate when player has batteries collected
+    if (this.flags.batteriesThisHub >= BATTERIES_REQUIRED) {
+      this.gate.open = true;
+    }
     this.world.setGate(this.gate.x, this.gate.z, this.gate.open);
     this.trySpaceshipTeleport();
   }
@@ -1081,7 +1085,7 @@ export class Game {
     const oldZ = this.player.z;
     this.updateMovement(dt, 58, 24, 0.76);
     // Auto-advance forward towards the ritual cave
-    this.player.z -= 2.0 * dt;
+    this.player.z -= 6 * dt;
     this.checkCollisions(oldX, oldZ);
     const guideZ = this.walkTargetZ + 3 + Math.sin(Date.now() * 0.002) * 0.5;
     this.world.setGuideLight(0, guideZ, true);
