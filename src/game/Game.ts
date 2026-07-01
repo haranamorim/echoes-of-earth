@@ -11,7 +11,7 @@ import {
   MISSION_TEXT,
   NEXT_SCENE,
 } from './constants';
-import { AudioManager } from './audio';
+import { AudioManager, SOUNDTRACK } from './audio';
 import { Input } from './input';
 import { SceneManager } from './SceneManager';
 import type { AlienUFO, GameFlags, Hazard, Pickup, PlayerState, Projectile, SceneId, SceneMode } from './types';
@@ -78,7 +78,33 @@ export class Game {
     this.ui.setSceneManager(this.world);
     this.bindUI();
     this.setupStartScreenParallax();
+    this.setupStartScreenAudio();
     new DevMenu(this);
+  }
+
+  private setupStartScreenAudio(): void {
+    const unlock = () => {
+      this.audio.resume();
+      if (this.scene === 'start_screen') {
+        this.audio.playBackgroundMusic(SOUNDTRACK.startScreen);
+      }
+      document.removeEventListener('pointerdown', unlock);
+    };
+    document.addEventListener('pointerdown', unlock);
+  }
+
+  private updateBackgroundMusic(scene: SceneId): void {
+    if (scene === 'start_screen') {
+      this.audio.playBackgroundMusic(SOUNDTRACK.startScreen);
+      return;
+    }
+
+    if (scene === 'earth_land' || scene === 'earth_walk' || scene === 'cave_ritual' || scene === 'ending') {
+      this.audio.playBackgroundMusic(SOUNDTRACK.rebirth);
+      return;
+    }
+
+    this.audio.playBackgroundMusic(SOUNDTRACK.gameplay);
   }
 
   private bindUI(): void {
@@ -160,7 +186,6 @@ export class Game {
     this.audio.resume();
     this.ui.showGame();
     this.audio.signal();
-    this.audio.playBackgroundMusic('exploration');
     this.goTo('spaceship_hub');
   }
 
@@ -177,7 +202,7 @@ export class Game {
     this.scene = 'start_screen';
     this.mode = 'menu';
     this.ui.endingScreen.classList.add('hidden');
-    this.audio.stopBackgroundMusic();
+    this.audio.playBackgroundMusic(SOUNDTRACK.startScreen);
   }
 
   toggleMenu(): void {
@@ -191,6 +216,11 @@ export class Game {
   }
 
   goTo(scene: SceneId): void {
+    // Ensure start screen is hidden when switching scenes
+    if (scene !== 'start_screen') {
+      this.ui.showGame();
+    }
+
     const fadeOverlay = document.getElementById('fade-overlay');
     if (fadeOverlay) fadeOverlay.classList.add('fade-in');
 
@@ -318,13 +348,15 @@ export class Game {
       this.mode = 'menu';
       this.ui.showEnding();
       this.audio.signal();
-      this.audio.playBackgroundMusic('ending');
+      this.updateBackgroundMusic(scene);
       setTimeout(() => {
         const fadeOverlay = document.getElementById('fade-overlay');
         if (fadeOverlay) fadeOverlay.classList.remove('fade-in');
       }, 100);
       return;
     }
+
+    this.updateBackgroundMusic(scene);
 
     this.updateGoals();
     this.ui.renderHearts(this.hearts);

@@ -1,7 +1,15 @@
+export const SOUNDTRACK = {
+  startScreen: 'start_screen',
+  gameplay: 'gameplay',
+  rebirth: 'rebirth',
+} as const;
+
+export type SoundtrackId = (typeof SOUNDTRACK)[keyof typeof SOUNDTRACK];
+
 export class AudioManager {
   private ctx: AudioContext | null = null;
   private backgroundMusic: HTMLAudioElement | null = null;
-  private currentTrack: string | null = null;
+  private currentTrack: SoundtrackId | null = null;
 
   private ensure(): AudioContext {
     if (!this.ctx) this.ctx = new AudioContext();
@@ -16,7 +24,7 @@ export class AudioManager {
     }
   }
 
-  playBackgroundMusic(trackName: string): void {
+  playBackgroundMusic(trackName: SoundtrackId): void {
     if (this.currentTrack === trackName && this.backgroundMusic && !this.backgroundMusic.paused) {
       return;
     }
@@ -25,7 +33,7 @@ export class AudioManager {
       this.fadeOutMusic();
     }
 
-    const audio = new Audio(`/audio/${trackName}.mp3`);
+    const audio = new Audio(`${import.meta.env.BASE_URL}audio/${trackName}.mp3`);
     audio.loop = true;
     audio.volume = 0.4;
     void audio.play().catch(() => {
@@ -43,17 +51,16 @@ export class AudioManager {
   }
 
   private fadeOutMusic(): void {
-    if (!this.backgroundMusic) return;
+    const track = this.backgroundMusic;
+    if (!track) return;
     const steps = 20;
-    const startVolume = this.backgroundMusic.volume;
+    const startVolume = track.volume;
     let step = 0;
     const interval = setInterval(() => {
       step++;
-      if (this.backgroundMusic) {
-        this.backgroundMusic.volume = startVolume * (1 - step / steps);
-      }
-      if (step >= steps && this.backgroundMusic) {
-        this.backgroundMusic.pause();
+      track.volume = startVolume * (1 - step / steps);
+      if (step >= steps) {
+        track.pause();
         clearInterval(interval);
       }
     }, 50);
