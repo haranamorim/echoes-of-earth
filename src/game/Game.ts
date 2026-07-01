@@ -16,7 +16,6 @@ import { Input } from './input';
 import { SceneManager } from './SceneManager';
 import type { AlienUFO, GameFlags, Hazard, Pickup, PlayerState, Projectile, SceneId, SceneMode } from './types';
 import { UI } from './UI';
-import { DevMenu } from './DevMenu';
 
 let hazardId = 0;
 let pickupId = 0;
@@ -88,7 +87,8 @@ export class Game {
     this.bindUI();
     this.setupStartScreenParallax();
     this.setupStartScreenAudio();
-    new DevMenu(this);
+    // DevMenu disabled for production
+    // new DevMenu(this);
   }
 
   private setupStartScreenAudio(): void {
