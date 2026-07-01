@@ -1095,6 +1095,9 @@ export class Game {
   }
 
   private updateRitual(dt: number): void {
+    // Prevent any player movement during ritual
+    this.player.vx = 0;
+    this.player.vz = 0;
     this.ritualTimer += dt;
     const steps = ['water', 'fire', 'moon'] as const;
     const texts = [
