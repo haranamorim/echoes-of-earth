@@ -1,4 +1,4 @@
-import { MAX_HEARTS } from './constants';
+import { MAX_HEARTS, INTRO_BRIEFING } from './constants';
 import type { SceneManager } from './SceneManager';
 
 export class UI {
@@ -24,6 +24,8 @@ export class UI {
   private readonly entryScreen = document.getElementById('entry-screen')!;
   private readonly entryLocationName = document.getElementById('entry-location-name')!;
   private readonly entryDescription = document.getElementById('entry-description')!;
+  private readonly missionBriefing = document.getElementById('mission-briefing')!;
+  private readonly menuInstructions = document.getElementById('menu-instructions-text')!;
   private lastSignalBars = -1;
   private world: SceneManager | null = null;
   private isTouchDevice = false || navigator.maxTouchPoints > 0;
@@ -33,6 +35,27 @@ export class UI {
     this.renderHearts(MAX_HEARTS);
     this.renderOrbs({ water: false, fire: false, moon: false }, false);
     this.detectTouchDevice();
+    this.populateIntroCopy();
+  }
+
+  private populateIntroCopy(): void {
+    document.getElementById('briefing-title')!.textContent = INTRO_BRIEFING.title;
+    document.getElementById('briefing-line-1')!.textContent = INTRO_BRIEFING.lines[0];
+    document.getElementById('briefing-line-2')!.textContent = INTRO_BRIEFING.lines[1];
+    document.getElementById('briefing-transmission')!.textContent = INTRO_BRIEFING.transmission;
+    document.getElementById('briefing-journey')!.textContent = INTRO_BRIEFING.journey;
+    document.getElementById('btn-briefing-continue')!.textContent = INTRO_BRIEFING.cta;
+    this.menuInstructions.textContent =
+      `${INTRO_BRIEFING.transmission} ${INTRO_BRIEFING.journey} Arrow keys to move. Space for menu. Collect fuel and Orbs. Avoid hazards — 5 hits max per leg.`;
+  }
+
+  showMissionBriefing(): void {
+    this.missionBriefing.classList.remove('hidden');
+    document.getElementById('btn-briefing-continue')!.focus();
+  }
+
+  hideMissionBriefing(): void {
+    this.missionBriefing.classList.add('hidden');
   }
 
   private detectTouchDevice(): void {

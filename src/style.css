@@ -602,102 +602,146 @@ body,
   position: fixed;
   inset: 0;
   z-index: 38;
-  background: rgba(2, 0, 10, 0.78);
-  backdrop-filter: blur(24px);
-  -webkit-backdrop-filter: blur(24px);
+  background: radial-gradient(ellipse at center, rgba(20, 15, 8, 0.85), rgba(5, 3, 0, 0.95));
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
   display: flex;
   align-items: center;
   justify-content: center;
-  animation: fade-in 0.35s ease;
+  animation: fade-in 0.6s ease;
 }
 
 .relic-modal-panel {
-  width: min(360px, 86vw);
-  background: rgba(6, 4, 18, 0.88);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 1.5rem;
-  padding: 2rem 1.75rem 1.6rem;
+  width: min(380px, 90vw);
+  background: linear-gradient(135deg, rgba(60, 50, 35, 0.8), rgba(40, 30, 20, 0.9));
+  border: 2px solid rgba(180, 160, 120, 0.3);
+  border-radius: 2px;
+  padding: 2.2rem 2rem 1.8rem;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 1rem;
+  gap: 1.2rem;
   text-align: center;
-  box-shadow: 0 8px 60px rgba(0, 0, 0, 0.85), 0 0 0 0.5px rgba(255,255,255,0.05) inset;
+  box-shadow:
+    inset 0 0 30px rgba(0, 0, 0, 0.7),
+    0 0 40px rgba(0, 0, 0, 0.9),
+    0 0 80px rgba(139, 100, 40, 0.15);
+  position: relative;
+  overflow: hidden;
+}
+
+.relic-modal-panel::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    repeating-linear-gradient(
+      0deg,
+      rgba(0, 0, 0, 0.08) 0px,
+      rgba(0, 0, 0, 0.08) 1px,
+      transparent 1px,
+      transparent 2px
+    );
+  pointer-events: none;
+  opacity: 0.3;
 }
 
 .relic-modal-tag {
-  font-size: 0.58rem;
+  font-size: 0.55rem;
   font-weight: 700;
-  letter-spacing: 0.22em;
+  letter-spacing: 0.28em;
   text-transform: uppercase;
-  color: var(--relic-modal-color, #88aaff);
+  color: rgba(200, 180, 140, 0.6);
+  font-family: 'Courier New', monospace;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
 }
 
 .relic-modal-name {
-  font-size: 1.2rem;
+  font-size: 1.8rem;
   font-weight: 700;
-  letter-spacing: 0.06em;
-  color: rgba(255, 255, 255, 0.92);
-  margin-top: -0.5rem;
+  letter-spacing: 0.04em;
+  color: rgba(200, 180, 120, 0.9);
+  margin-top: -0.3rem;
+  font-style: italic;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.9);
 }
 
 .relic-modal-gem-wrap {
-  width: 4.5rem;
-  height: 5.5rem;
+  width: 5rem;
+  height: 6rem;
   display: flex;
   align-items: center;
   justify-content: center;
-  margin: 0.25rem 0;
+  margin: 0.5rem 0 0;
+  position: relative;
+}
+
+.relic-modal-gem-wrap::before {
+  content: '';
+  position: absolute;
+  inset: -8px;
+  border: 1px solid rgba(139, 100, 40, 0.3);
+  background: radial-gradient(ellipse at center, rgba(139, 100, 40, 0.05), transparent);
 }
 
 .relic-modal-gem {
   width: 4rem;
   height: 5rem;
   display: block;
-  filter: drop-shadow(0 0 12px var(--relic-modal-color, #88aaff))
-          drop-shadow(0 0 30px var(--relic-modal-color, #88aaff));
-}
-
-@keyframes gem-float {
-  0%, 100% { transform: translateY(0); }
-  50%       { transform: translateY(-5px); }
+  filter:
+    drop-shadow(0 0 8px rgba(139, 100, 40, 0.4))
+    grayscale(0.15)
+    sepia(0.1);
+  opacity: 0.95;
 }
 
 .relic-modal-stat {
-  font-size: 1.25rem;
+  font-size: 1.1rem;
   font-weight: 700;
-  line-height: 1.25;
-  color: var(--relic-modal-color, #88aaff);
+  line-height: 1.4;
+  color: rgba(200, 180, 120, 0.85);
+  font-family: 'Courier New', monospace;
+  letter-spacing: 0.02em;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
 }
 
 .relic-modal-message {
-  font-size: 0.78rem;
-  line-height: 1.65;
-  color: rgba(255, 255, 255, 0.48);
-  max-width: 26rem;
+  font-size: 0.82rem;
+  line-height: 1.7;
+  color: rgba(180, 160, 120, 0.65);
+  max-width: 28rem;
+  font-family: 'Courier New', monospace;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
 }
 
 .relic-modal-btn {
-  margin-top: 0.25rem;
-  background: rgba(255, 255, 255, 0.07);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 9999px;
-  color: rgba(255, 255, 255, 0.55);
-  font-family: inherit;
-  font-size: 0.8rem;
+  margin-top: 0.6rem;
+  background: rgba(139, 100, 40, 0.2);
+  border: 1px solid rgba(200, 180, 120, 0.4);
+  border-radius: 0;
+  color: rgba(200, 180, 120, 0.7);
+  font-family: 'Courier New', monospace;
+  font-size: 0.75rem;
   font-weight: 600;
-  padding: 0.6rem 2.2rem;
+  letter-spacing: 0.12em;
+  padding: 0.7rem 2rem;
   cursor: pointer;
-  letter-spacing: 0.06em;
-  transition: background 0.25s ease-out, color 0.25s ease-out, box-shadow 0.25s ease-out, transform 0.25s ease-out;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4), 0 2px 6px rgba(0, 0, 0, 0.2);
+  text-transform: uppercase;
+  transition: all 0.25s ease-out;
+  box-shadow:
+    inset 0 0 8px rgba(0, 0, 0, 0.4),
+    0 2px 8px rgba(0, 0, 0, 0.6);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
 }
 
 .relic-modal-btn:hover {
-  background: rgba(255, 255, 255, 0.14);
-  color: rgba(255, 255, 255, 0.88);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5), 0 4px 12px rgba(0, 0, 0, 0.3);
-  transform: translateY(-2px);
+  background: rgba(139, 100, 40, 0.35);
+  color: rgba(255, 230, 180, 0.9);
+  border-color: rgba(255, 230, 180, 0.6);
+  box-shadow:
+    inset 0 0 12px rgba(139, 100, 40, 0.2),
+    0 4px 16px rgba(0, 0, 0, 0.7);
+  transform: translateY(-1px);
 }
 
 /* —— Hit flash —— */
@@ -724,6 +768,111 @@ body,
   border-radius: 1.25rem;
   padding: 2rem 2.25rem;
   box-shadow: 0 8px 40px rgba(0, 0, 0, 0.45);
+}
+
+/* —— Mission briefing (post-START) —— */
+.mission-briefing {
+  position: fixed;
+  inset: 0;
+  z-index: 35;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+  background: radial-gradient(ellipse 70% 60% at 50% 45%, rgba(18, 18, 28, 0.35) 0%, rgba(6, 6, 12, 0.88) 100%);
+  animation: briefing-fade-in 0.6s ease-out;
+}
+
+.mission-briefing.hidden {
+  display: none !important;
+}
+
+.mission-briefing-panel {
+  max-width: 480px;
+  width: 100%;
+  text-align: center;
+  animation: briefing-rise 0.7s ease-out 0.1s both;
+}
+
+.briefing-signal {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 1.25rem;
+}
+
+.briefing-signal .signal-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #88ffaa;
+  box-shadow: 0 0 12px #88ffaa;
+  animation: signal-pulse 2s ease infinite;
+}
+
+.briefing-title {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.75);
+}
+
+.briefing-body {
+  margin-bottom: 1.25rem;
+}
+
+.briefing-line {
+  font-size: clamp(1rem, 2.8vw, 1.15rem);
+  font-weight: 600;
+  line-height: 1.55;
+  color: #fff;
+  margin: 0 0 0.65rem;
+}
+
+.briefing-transmission {
+  font-size: 0.88rem;
+  font-style: italic;
+  line-height: 1.6;
+  color: rgba(255, 255, 255, 0.72);
+  margin: 0 0 0.5rem;
+}
+
+.briefing-journey {
+  font-size: 0.82rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(136, 255, 204, 0.85);
+  margin: 0 0 1.75rem;
+}
+
+.btn-briefing {
+  border: none;
+  cursor: pointer;
+  padding: 0.85rem 2.25rem;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.92);
+  color: #121212;
+  font-family: inherit;
+  font-size: 0.88rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+
+.btn-briefing:hover {
+  transform: scale(1.03);
+  box-shadow: 0 0 24px rgba(136, 255, 170, 0.35);
+}
+
+@keyframes briefing-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes briefing-rise {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 .menu-card-mission {

@@ -37,7 +37,9 @@ export class Game {
   scene: SceneId = 'start_screen';
   mode: SceneMode = 'menu';
   paused = false;
+  introShowing = false;
   relicModalShowing = false;
+  private skipNextEntryScreen = false;
 
   player: PlayerState = { x: 0, z: 0, vx: 0, vz: 0 };
   private isSphericalWorld = false;
@@ -69,6 +71,8 @@ export class Game {
   fuelLowWarned = false;
   speedBoostTimer = 0;
   speedBoostDuration = 4;
+  earthBloomTimer = 0;
+  earthBloomActive = false;
 
   private last = performance.now();
 
@@ -83,6 +87,7 @@ export class Game {
 
   private bindUI(): void {
     document.getElementById('btn-start')!.addEventListener('click', () => this.startGame());
+    document.getElementById('btn-briefing-continue')!.addEventListener('click', () => this.dismissIntro());
     document.getElementById('btn-replay')!.addEventListener('click', () => this.replay());
     document.getElementById('btn-menu')!.addEventListener('click', () => this.toggleMenu());
     // Both close-button and Resume button close the menu
@@ -159,6 +164,15 @@ export class Game {
     this.audio.resume();
     this.ui.showGame();
     this.audio.signal();
+    this.introShowing = true;
+    this.ui.showMissionBriefing();
+  }
+
+  dismissIntro(): void {
+    if (!this.introShowing) return;
+    this.introShowing = false;
+    this.ui.hideMissionBriefing();
+    this.skipNextEntryScreen = true;
     this.audio.playBackgroundMusic('exploration');
     this.goTo('spaceship_hub');
   }
@@ -175,6 +189,8 @@ export class Game {
     this.ui.showStart();
     this.scene = 'start_screen';
     this.mode = 'menu';
+    this.introShowing = false;
+    this.ui.hideMissionBriefing();
     this.ui.endingScreen.classList.add('hidden');
     this.audio.stopBackgroundMusic();
   }
@@ -332,7 +348,7 @@ export class Game {
 
     // Show entry screen for hub/location scenes
     const isLocationScene = scene.startsWith('hub_') || scene === 'spaceship_hub' || scene === 'earth_walk' || scene === 'earth_land';
-    if (isLocationScene) {
+    if (isLocationScene && !this.skipNextEntryScreen) {
       const entry = this.getLocationEntry(scene);
       setTimeout(() => {
         this.ui.showEntryScene(entry.name, entry.description);
@@ -341,6 +357,7 @@ export class Game {
         }, 3500);
       }, 100);
     }
+    this.skipNextEntryScreen = false;
 
     setTimeout(() => {
       const fadeOverlay = document.getElementById('fade-overlay');
@@ -926,11 +943,21 @@ export class Game {
       this.ui.setSignal('Earth signal — answered', true);
       this.ui.renderOrbs(this.flags.orbs, true);
 
-      // Trigger the relic ritual animation
+      // Trigger the relic ritual animation and Earth bloom
       if (this.ritualTimer === 1.5) {
         const finalMessage = 'What we save is never only a planet.\n\nIt is the air we share, the life we grow, the home we protect.\n\nYou have returned the elements.\nEarth awakens.';
         this.ui.showRelicRitual(finalMessage);
+        this.earthBloomActive = true;
+        this.earthBloomTimer = 0;
+        this.world.startEarthBloom();
         this.ritualTimer = 100; // Prevent re-triggering
+      }
+
+      // Update Earth bloom transformation
+      if (this.earthBloomActive) {
+        this.earthBloomTimer += 0.016;
+        const bloomProgress = Math.min(1, this.earthBloomTimer / 12); // 12 second bloom
+        this.world.updateEarthBloom(bloomProgress);
       }
 
       // Transition to ending after animation completes
@@ -944,6 +971,12 @@ export class Game {
 
     if (this.scene === 'start_screen') {
       this.world.renderStart(now / 1000);
+      if (this.introShowing) {
+        if (this.input.wasPressed('Enter') || this.input.wasPressed('Space')) {
+          this.dismissIntro();
+        }
+        return;
+      }
       return;
     }
     if (this.scene === 'ending') {

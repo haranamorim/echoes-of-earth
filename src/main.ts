@@ -6,7 +6,7 @@ const ui = new UI();
 const game = new Game(ui, ui.canvas);
 
 window.addEventListener('keydown', (e) => {
-  if (game.scene === 'start_screen') {
+  if (game.scene === 'start_screen' && !game.introShowing) {
     if (e.code === 'Enter' || e.code === 'Space') {
       e.preventDefault();
       game.startGame();
