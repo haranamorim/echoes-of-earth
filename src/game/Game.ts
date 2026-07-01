@@ -741,16 +741,16 @@ export class Game {
     this.spawnTimer += dt;
     const leg = this.scene;
 
-    if (leg === 'leg_01_asteroids' && this.spawnTimer > 1.8) {
+    if (leg === 'leg_01_asteroids' && this.spawnTimer > 1.4) {
       this.spawnTimer = 0;
-      // Spawn 2-3 asteroids per cycle for richer field
-      const asteroidCount = Math.floor(Math.random() * 2) + 2;
+      // Spawn 3-4 asteroids per cycle with more coverage
+      const asteroidCount = Math.floor(Math.random() * 2) + 3;
       for (let i = 0; i < asteroidCount; i++) {
-        const x = (Math.random() - 0.5) * 14;
+        const x = (Math.random() - 0.5) * 16;
         this.hazards.push({
           id: hid(),
           x,
-          z: this.player.z - 28 - Math.random() * 8,
+          z: this.player.z - 26 - Math.random() * 8,
           vx: (Math.random() - 0.5) * 0.6,
           vz: 1.2 + Math.random() * 0.8,
           radius: 0.3 + Math.random() * 0.5,
@@ -810,15 +810,15 @@ export class Game {
       }
     }
 
-    if (leg === 'leg_04_debris' && this.spawnTimer > 1.4) {
+    if (leg === 'leg_04_debris' && this.spawnTimer > 1.2) {
       this.spawnTimer = 0;
-      // Spawn 2-3 debris chunks per cycle
-      const debrisCount = Math.floor(Math.random() * 2) + 2;
+      // Spawn 3-4 debris chunks per cycle for denser coverage
+      const debrisCount = Math.floor(Math.random() * 2) + 3;
       for (let i = 0; i < debrisCount; i++) {
         this.hazards.push({
           id: hid(),
-          x: (Math.random() - 0.5) * 16,
-          z: this.player.z - 25,
+          x: (Math.random() - 0.5) * 18,
+          z: this.player.z - 24 - Math.random() * 4,
           vx: (Math.random() - 0.5) * 2,
           vz: 0.8 + Math.random() * 1.2,
           radius: 0.4 + Math.random() * 0.7,
