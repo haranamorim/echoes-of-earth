@@ -412,6 +412,8 @@ export class Game {
       this.player.z = 3;
       this.ui.setMission(MISSION_TEXT.cave_ritual ?? '');
       this.ui.setLocation('The Sacred Grove');
+      // Play ethereal welcome sound
+      setTimeout(() => this.audio.ethereal(), 300);
     } else if (scene === 'ending') {
       this.mode = 'menu';
       this.ui.showEnding();

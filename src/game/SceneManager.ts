@@ -56,6 +56,7 @@ export class SceneManager {
   private gateMesh?  : THREE.Mesh;
   private guideLight?: THREE.PointLight;
   private sprout?    : THREE.Group;
+  private caveButterflies: THREE.Group | null = null;
   private mode       : 'ship' | 'walk' = 'ship';
   private hubDecor   : THREE.Group | null = null;
   private earthRuins : THREE.Group | null = null;
@@ -1096,6 +1097,8 @@ export class SceneManager {
       this.buildDestinationPlanet('earth');
     } else if (sceneId.startsWith('hub_') || sceneId === 'spaceship_hub' || sceneId === 'earth_land') {
       this.buildSpaceshipTeleport();
+    } else if (sceneId === 'cave_ritual') {
+      this.spawnCaveButterflies();
     }
     if (this.ground) {
       (this.ground.material as THREE.MeshStandardMaterial).color.setHex(p.ground);
@@ -2142,7 +2145,23 @@ export class SceneManager {
         this.scene.add(rubble);
       }
     } else if (theme === 'cave') {
-      // Mystical cave with stalactites and stalagmites
+      // Mystical cave with stalactites, stalagmites, and cosmic space effects
+
+      // Add cosmic/space stars in the background
+      const starGeo = new THREE.BufferGeometry();
+      const starPositions: number[] = [];
+      for (let i = 0; i < 300; i++) {
+        starPositions.push(
+          (Math.random() - 0.5) * 60,
+          (Math.random() - 0.5) * 60,
+          (Math.random() - 0.5) * 60
+        );
+      }
+      starGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(starPositions), 3));
+      const starMat = new THREE.PointsMaterial({ color: 0xccccff, size: 0.15, sizeAttenuation: true });
+      const stars = new THREE.Points(starGeo, starMat);
+      this.scene.add(stars);
+
       // Stalactites from ceiling
       for (let i = 0; i < 25; i++) {
         const lon = rng() * Math.PI * 2;
@@ -2251,6 +2270,92 @@ export class SceneManager {
       this.scene.add(caveLight);
       this.scene.add(caveLight.target);
     }
+  }
+
+  private spawnCaveButterflies(): void {
+    if (this.caveButterflies) this.scene.remove(this.caveButterflies);
+    this.caveButterflies = new THREE.Group();
+
+    const butterflySizes = [0.3, 0.4, 0.35, 0.45, 0.35, 0.4, 0.38, 0.42];
+    const colors = [
+      { wing: 0xff6b9d, body: 0x1a1a1a },
+      { wing: 0xffaa00, body: 0x1a1a1a },
+      { wing: 0xff00ff, body: 0x1a1a1a },
+      { wing: 0x00ffff, body: 0x1a1a1a },
+      { wing: 0xffa500, body: 0x1a1a1a },
+      { wing: 0xff6b35, body: 0x1a1a1a },
+      { wing: 0x88ff88, body: 0x1a1a1a },
+      { wing: 0xffff88, body: 0x1a1a1a },
+    ];
+
+    for (let i = 0; i < 8; i++) {
+      const size = butterflySizes[i];
+      const color = colors[i];
+
+      // Butterfly body
+      const body = new THREE.Mesh(
+        new THREE.SphereGeometry(size * 0.08, 4, 4),
+        new THREE.MeshStandardMaterial({
+          color: color.body,
+          roughness: 0.6,
+          flatShading: true
+        }),
+      );
+
+      // Left wing
+      const leftWing = new THREE.Mesh(
+        new THREE.PlaneGeometry(size * 0.4, size * 0.5),
+        new THREE.MeshStandardMaterial({
+          color: color.wing,
+          emissive: color.wing,
+          emissiveIntensity: 0.3,
+          side: THREE.DoubleSide,
+          roughness: 0.4,
+          metalness: 0.2,
+          flatShading: true,
+        }),
+      );
+      leftWing.position.set(-size * 0.15, 0, 0);
+
+      // Right wing
+      const rightWing = new THREE.Mesh(
+        new THREE.PlaneGeometry(size * 0.4, size * 0.5),
+        new THREE.MeshStandardMaterial({
+          color: color.wing,
+          emissive: color.wing,
+          emissiveIntensity: 0.3,
+          side: THREE.DoubleSide,
+          roughness: 0.4,
+          metalness: 0.2,
+          flatShading: true,
+        }),
+      );
+      rightWing.position.set(size * 0.15, 0, 0);
+
+      const butterfly = new THREE.Group();
+      butterfly.add(body);
+      butterfly.add(leftWing);
+      butterfly.add(rightWing);
+
+      const startAngle = (i / 8) * Math.PI * 2;
+      butterfly.position.set(
+        Math.cos(startAngle) * 4,
+        1 + Math.random() * 3,
+        Math.sin(startAngle) * 4
+      );
+
+      butterfly.userData = {
+        phase: Math.random() * Math.PI * 2,
+        speed: 0.8 + Math.random() * 0.6,
+        angle: startAngle,
+        radius: 3 + Math.random() * 2,
+        height: 1 + Math.random() * 3,
+      };
+
+      this.caveButterflies.add(butterfly);
+    }
+
+    this.scene.add(this.caveButterflies);
   }
 
   setWalkMode(on: boolean): void {
@@ -2824,75 +2929,119 @@ export class SceneManager {
   setSprout(scale: number): void {
     if (!this.sprout) {
       this.sprout = new THREE.Group();
-      const stem = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.05, 0.08, 0.4, 8),
-        new THREE.MeshStandardMaterial({ color: 0x3a5a30, flatShading: true }),
-      );
-      stem.castShadow = true;
-      stem.receiveShadow = true;
-      stem.position.y = 0.2;
-      this.sprout.add(stem);
 
-      // Main leaf
-      const leaf = new THREE.Mesh(
-        new THREE.SphereGeometry(0.2, 8, 8),
+      // Main trunk - massive, 4x player scale base
+      const trunk = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.3, 0.5, 3, 12),
         new THREE.MeshStandardMaterial({
-          color: 0x55cc66,
-          emissive: 0x224422,
-          emissiveIntensity: 0.3,
+          color: 0x2a4a20,
+          roughness: 0.8,
           flatShading: true
         }),
       );
-      leaf.castShadow = true;
-      leaf.receiveShadow = true;
-      leaf.position.y = 0.45;
-      leaf.name = 'leaf';
-      this.sprout.add(leaf);
+      trunk.castShadow = true;
+      trunk.receiveShadow = true;
+      trunk.position.y = 1.5;
+      this.sprout.add(trunk);
 
-      // Side leaves (appear with growth)
-      for (let i = 0; i < 3; i++) {
-        const sideLeaf = new THREE.Mesh(
-          new THREE.SphereGeometry(0.12, 6, 6),
+      // Major branches (4 main directions)
+      for (let i = 0; i < 4; i++) {
+        const angle = (i / 4) * Math.PI * 2;
+        const branchX = Math.cos(angle) * 0.8;
+        const branchZ = Math.sin(angle) * 0.8;
+
+        // Primary branch
+        const branch = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.15, 0.25, 2, 8),
           new THREE.MeshStandardMaterial({
-            color: 0x44bb55 + Math.floor(Math.random() * 0x1a1a1a),
-            emissive: 0x1a4a1a,
-            emissiveIntensity: 0.25,
+            color: 0x3a5a30,
+            roughness: 0.85,
             flatShading: true
           }),
         );
-        sideLeaf.castShadow = true;
-        sideLeaf.receiveShadow = true;
-        const angle = (i / 3) * Math.PI * 2;
-        sideLeaf.position.set(Math.cos(angle) * 0.15, 0.3, Math.sin(angle) * 0.15);
-        sideLeaf.userData.minScale = 0.4; // Only appear after 40% growth
-        sideLeaf.name = `sideLeaf${i}`;
-        this.sprout.add(sideLeaf);
+        branch.castShadow = true;
+        branch.receiveShadow = true;
+        branch.position.set(branchX, 2.2, branchZ);
+        branch.rotation.z = Math.PI * 0.3;
+        branch.lookAt(branchX * 2, 3, branchZ * 2);
+        this.sprout.add(branch);
+
+        // Secondary branches
+        for (let j = 0; j < 3; j++) {
+          const subAngle = angle + (j / 3) * (Math.PI * 0.5);
+          const subBranchX = branchX + Math.cos(subAngle) * 0.6;
+          const subBranchZ = branchZ + Math.sin(subAngle) * 0.6;
+
+          const subBranch = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.08, 0.12, 1.2, 6),
+            new THREE.MeshStandardMaterial({
+              color: 0x4a7a40,
+              roughness: 0.85,
+              flatShading: true
+            }),
+          );
+          subBranch.castShadow = true;
+          subBranch.receiveShadow = true;
+          subBranch.position.set(subBranchX, 2.8, subBranchZ);
+          subBranch.rotation.z = Math.PI * 0.25;
+          this.sprout.add(subBranch);
+        }
       }
 
-      // Flowers (appear at high growth)
-      for (let i = 0; i < 4; i++) {
-        const flower = new THREE.Mesh(
-          new THREE.IcosahedronGeometry(0.08, 1),
+      // Leaf clusters at branch ends (large canopy)
+      for (let i = 0; i < 20; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const height = 2 + Math.random() * 2;
+        const radius = (1 - height / 4) * 2.5;
+        const leafX = Math.cos(angle) * radius;
+        const leafZ = Math.sin(angle) * radius;
+
+        const leafCluster = new THREE.Mesh(
+          new THREE.SphereGeometry(0.35, 8, 8),
           new THREE.MeshStandardMaterial({
-            color: [0xff6b9d, 0xffaa00, 0xff6b35, 0xffa500][i],
-            emissive: [0xff6b9d, 0xffaa00, 0xff6b35, 0xffa500][i],
+            color: 0x55cc66 + Math.floor(Math.random() * 0x1a3a1a),
+            emissive: 0x2a5a2a,
+            emissiveIntensity: 0.4,
+            flatShading: true
+          }),
+        );
+        leafCluster.castShadow = true;
+        leafCluster.receiveShadow = true;
+        leafCluster.position.set(leafX, height, leafZ);
+        leafCluster.userData.minScale = 0.3;
+        leafCluster.name = `leafCluster${i}`;
+        this.sprout.add(leafCluster);
+      }
+
+      // Flowers throughout canopy (appear at 70%)
+      for (let i = 0; i < 16; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const height = 1.8 + Math.random() * 2.2;
+        const radius = (1 - height / 4) * 2;
+        const flowerX = Math.cos(angle) * radius;
+        const flowerZ = Math.sin(angle) * radius;
+
+        const flower = new THREE.Mesh(
+          new THREE.IcosahedronGeometry(0.15, 1),
+          new THREE.MeshStandardMaterial({
+            color: [0xff6b9d, 0xffaa00, 0xff6b35, 0xffa500, 0xff00ff][Math.floor(Math.random() * 5)],
+            emissive: [0xff6b9d, 0xffaa00, 0xff6b35, 0xffa500, 0xff00ff][Math.floor(Math.random() * 5)],
             emissiveIntensity: 0,
-            metalness: 0.3,
-            roughness: 0.4,
+            metalness: 0.4,
+            roughness: 0.3,
             flatShading: true
           }),
         );
         flower.castShadow = true;
         flower.receiveShadow = true;
-        const angle = (i / 4) * Math.PI * 2 + 0.3;
-        flower.position.set(Math.cos(angle) * 0.25, 0.55, Math.sin(angle) * 0.25);
-        flower.userData.minScale = 0.7; // Only appear after 70% growth
+        flower.position.set(flowerX, height, flowerZ);
+        flower.userData.minScale = 0.7;
         flower.name = `flower${i}`;
         this.sprout.add(flower);
       }
 
-      // Glow aura
-      const glowGeo = new THREE.SphereGeometry(0.4, 16, 16);
+      // Large ethereal glow aura
+      const glowGeo = new THREE.SphereGeometry(3, 32, 32);
       const glowMat = new THREE.MeshBasicMaterial({
         color: 0x88ff88,
         transparent: true,
@@ -2902,48 +3051,73 @@ export class SceneManager {
       });
       const glow = new THREE.Mesh(glowGeo, glowMat);
       glow.name = 'glow';
-      glow.scale.setScalar(1.2);
+      glow.position.y = 1.5;
       this.sprout.add(glow);
+
+      // Sparkle particles around tree
+      const sparkleGeo = new THREE.BufferGeometry();
+      const sparklePositions: number[] = [];
+      for (let i = 0; i < 200; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const height = Math.random() * 3.5;
+        const radius = 2 + Math.random() * 1.5;
+        sparklePositions.push(
+          Math.cos(angle) * radius,
+          height,
+          Math.sin(angle) * radius
+        );
+      }
+      sparkleGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(sparklePositions), 3));
+      const sparkleMat = new THREE.PointsMaterial({
+        color: 0xffff88,
+        size: 0.08,
+        transparent: true,
+        opacity: 0,
+        sizeAttenuation: true
+      });
+      const sparkles = new THREE.Points(sparkleGeo, sparkleMat);
+      sparkles.name = 'sparkles';
+      this.sprout.add(sparkles);
 
       this.scene.add(this.sprout);
     }
 
-    this.sprout.scale.setScalar(Math.max(0.3, scale));
+    // Scale the entire tree 4x the base size
+    this.sprout.scale.setScalar(Math.max(0.3, scale) * 4);
 
-    // Update materials based on growth stage
-    const leaf = this.sprout.getObjectByName('leaf') as THREE.Mesh;
-    if (leaf && leaf.material instanceof THREE.MeshStandardMaterial) {
-      (leaf.material).emissiveIntensity = 0.3 + scale * 0.7;
-    }
-
-    // Show/hide side leaves and flowers based on scale
-    for (let i = 0; i < 3; i++) {
-      const sideLeaf = this.sprout.getObjectByName(`sideLeaf${i}`) as THREE.Mesh;
-      if (sideLeaf) {
-        sideLeaf.visible = scale >= (sideLeaf.userData.minScale || 0);
-        if (sideLeaf.material instanceof THREE.MeshStandardMaterial) {
-          sideLeaf.material.emissiveIntensity = scale < 0.7 ? 0.15 : 0.35;
-        }
+    // Update leaf clusters visibility and glow
+    for (let i = 0; i < 20; i++) {
+      const leafCluster = this.sprout.getObjectByName(`leafCluster${i}`) as THREE.Mesh;
+      if (leafCluster && leafCluster.material instanceof THREE.MeshStandardMaterial) {
+        leafCluster.visible = scale >= 0.3;
+        leafCluster.material.emissiveIntensity = 0.3 + scale * 0.6;
       }
     }
 
-    for (let i = 0; i < 4; i++) {
+    // Update flowers visibility and glow
+    for (let i = 0; i < 16; i++) {
       const flower = this.sprout.getObjectByName(`flower${i}`) as THREE.Mesh;
-      if (flower) {
-        flower.visible = scale >= (flower.userData.minScale || 0);
-        if (flower.material instanceof THREE.MeshStandardMaterial) {
-          flower.material.emissiveIntensity = scale >= 0.7 ? (0.3 + (scale - 0.7) * 2) : 0;
-        }
+      if (flower && flower.material instanceof THREE.MeshStandardMaterial) {
+        flower.visible = scale >= 0.7;
+        flower.material.emissiveIntensity = scale >= 0.7 ? (0.4 + (scale - 0.7) * 2.5) : 0;
       }
     }
 
-    // Update glow aura
+    // Update main glow aura
     const glow = this.sprout.getObjectByName('glow') as THREE.Mesh;
     if (glow && glow.material instanceof THREE.MeshBasicMaterial) {
-      glow.material.opacity = Math.max(0, (scale - 0.5) * 0.6); // Glow appears at 50%
+      glow.material.opacity = Math.max(0, (scale - 0.4) * 0.8);
       if (scale >= 0.7) {
-        glow.material.color.setHex(0xffff88); // Yellow glow at high growth
+        glow.material.color.setHex(0xffff99);
       }
+    }
+
+    // Update sparkles
+    const sparkles = this.sprout.getObjectByName('sparkles') as THREE.Points;
+    if (sparkles && sparkles.material instanceof THREE.PointsMaterial) {
+      sparkles.material.opacity = Math.max(0, (scale - 0.4) * 1.2);
+      // Animate sparkles with pulsing
+      (sparkles.material as any).size = 0.08 * (0.8 + Math.sin(this.animT * 3) * 0.5);
     }
   }
 
@@ -3089,9 +3263,38 @@ export class SceneManager {
       }
     }
 
+    this.updateCaveButterflies();
     this.updateMarsAliens(0.016);
     this.updateStarTwinkle();
     this.renderer.render(this.scene, this.camera);
+  }
+
+  private updateCaveButterflies(): void {
+    if (!this.caveButterflies) return;
+
+    this.caveButterflies.children.forEach((butterfly) => {
+      const data = butterfly.userData;
+      data.phase += data.speed * 0.016;
+
+      // Orbital motion around tree
+      const orbitX = Math.cos(data.angle + data.phase * 0.3) * data.radius;
+      const orbitZ = Math.sin(data.angle + data.phase * 0.3) * data.radius;
+      const floatY = data.height + Math.sin(data.phase * 0.8) * 1.5;
+
+      butterfly.position.set(orbitX, floatY, orbitZ);
+
+      // Wing flapping
+      const leftWing = butterfly.children[1] as THREE.Mesh;
+      const rightWing = butterfly.children[2] as THREE.Mesh;
+      if (leftWing && rightWing) {
+        const wingFlap = Math.sin(data.phase * 12) * 0.6;
+        leftWing.rotation.z = -0.4 + wingFlap * 0.5;
+        rightWing.rotation.z = 0.4 + wingFlap * 0.5;
+      }
+
+      // Look toward center (tree)
+      butterfly.lookAt(0, butterfly.position.y * 0.8, 0);
+    });
   }
 
   private updateStarTwinkle(): void {

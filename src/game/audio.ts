@@ -147,6 +147,21 @@ export class AudioManager {
     setTimeout(() => this.tone(1975, 0.6, 'sine', 0.06), 350);
   }
 
+  ethereal(): void {
+    // Deep ethereal hum - meditative cosmic sound
+    this.tone(110, 1.2, 'sine', 0.15);
+    setTimeout(() => this.tone(165, 1.2, 'sine', 0.12), 400);
+    setTimeout(() => this.tone(220, 1.2, 'sine', 0.1), 800);
+  }
+
+  spiritChime(): void {
+    // Magical chiming sequence
+    this.tone(1046, 0.3, 'sine', 0.1);
+    setTimeout(() => this.tone(1318, 0.3, 'sine', 0.08), 150);
+    setTimeout(() => this.tone(1568, 0.4, 'sine', 0.12), 300);
+    setTimeout(() => this.tone(1976, 0.5, 'sine', 0.1), 450);
+  }
+
   ritual(kind: 'water' | 'fire' | 'moon'): void {
     const map = { water: 392, fire: 294, moon: 523 };
     this.tone(map[kind], 0.5, 'sine', 0.1);
