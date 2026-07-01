@@ -308,16 +308,34 @@ export class Game {
       };
       this.ui.setLocation(legNames[scene] || 'Space Transit');
       if (scene === 'leg_02_blackholes') {
-        for (let i = 0; i < 3; i++) {
+        // Main black holes - spaced further apart
+        for (let i = 0; i < 5; i++) {
+          const baseZ = -12 - i * 20; // Increased spacing from 12 to 20
+          const xPos = i % 2 === 0 ? -5 : 5; // Alternate left and right
           this.hazards.push({
             id: hid(),
-            x: -4 + i * 4,
-            z: -10 - i * 12,
+            x: xPos,
+            z: baseZ,
             vx: 0,
             vz: 0,
             radius: 1.8,
             kind: 'blackhole',
           });
+
+          // Add asteroid obstacles between black holes for more challenge
+          if (i < 4) {
+            for (let j = 0; j < 2; j++) {
+              this.hazards.push({
+                id: hid(),
+                x: (Math.random() - 0.5) * 14,
+                z: baseZ - 8 - j * 5,
+                vx: (Math.random() - 0.5) * 0.4,
+                vz: 0.3 + Math.random() * 0.3,
+                radius: 0.25 + Math.random() * 0.35,
+                kind: 'asteroid',
+              });
+            }
+          }
         }
       }
       this.spawnAlienUFOs();
