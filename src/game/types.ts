@@ -19,7 +19,7 @@ export interface Pickup {
   id: string;
   x: number;
   z: number;
-  kind: 'battery' | 'fragment' | 'orb' | 'strawberry' | 'metal' | 'fuel' | 'rocket';
+  kind: 'battery' | 'fragment' | 'orb' | 'strawberry' | 'metal' | 'fuel' | 'rocket' | 'heart';
   orbType?: 'water' | 'fire' | 'moon';
   collected: boolean;
 }

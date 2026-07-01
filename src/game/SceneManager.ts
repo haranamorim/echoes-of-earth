@@ -2521,10 +2521,14 @@ export class SceneManager {
         this.pickupMeshes.set(p.id, mesh);
         this.scene.add(mesh);
 
-        // Add glow light for orbs
+        // Add glow light for orbs and hearts
         if (p.kind === 'orb') {
           const lightColor = p.orbType === 'water' ? 0x2299ff : p.orbType === 'fire' ? 0xff8800 : 0x9933ff;
           const light = new THREE.PointLight(lightColor, 1.2, 8);
+          this.pickupLights.set(p.id, light);
+          this.scene.add(light);
+        } else if (p.kind === 'heart') {
+          const light = new THREE.PointLight(0xff3355, 0.9, 6);
           this.pickupLights.set(p.id, light);
           this.scene.add(light);
         }
@@ -2579,6 +2583,7 @@ export class SceneManager {
       strawberry: { color: 0xff4466, emissive: 0xff2244, size: 0.22 },
       metal: { color: 0xaaaaaa, emissive: 0x888888, size: 0.26 },
       rocket: { color: 0xff8800, emissive: 0xff6600, size: 0.24 },
+      heart: { color: 0xff3355, emissive: 0xff0033, size: 0.25 },
     };
     const supply = supplyColors[p.kind] || { color: 0xffeeaa, emissive: 0xffeeaa, size: 0.18 };
     const mesh = new THREE.Mesh(

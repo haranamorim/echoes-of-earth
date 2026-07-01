@@ -65,6 +65,7 @@ export class Game {
   walkTargetZ = -25;
   spawnTimer = 0;
   fuelSpawnTimer = 0;
+  heartSpawnTimer = 0;
   flareCycle = 0;
   fuelLowWarned = false;
   speedBoostTimer = 0;
@@ -286,6 +287,7 @@ export class Game {
     this.legProgress = 0;
     this.spawnTimer = 0;
     this.fuelSpawnTimer = 0;
+    this.heartSpawnTimer = 0;
     this.flareCycle = 0;
     this.fuelLowWarned = false;
     this.speedBoostTimer = 0;
@@ -638,8 +640,18 @@ export class Game {
       this.audio.orb();
       this.relicModalShowing = true;
       this.ui.showRelicModal(p.orbType);
+    } else if (p.kind === 'heart') {
+      const healed = this.hearts < MAX_HEARTS;
+      this.hearts = Math.min(MAX_HEARTS, this.hearts + 1);
+      this.audio.collect();
+      if (healed) {
+        this.ui.showToast('Heart restored! +1 Life');
+      } else {
+        this.ui.showToast('Full health');
+      }
     }
     this.ui.setFuel((this.fuel / FUEL_MAX) * 100);
+    this.ui.renderHearts(this.hearts);
     this.ui.renderOrbs(this.flags.orbs, false);
     this.checkGate();
     if (this.paused) this.updateGoals();
@@ -890,6 +902,19 @@ export class Game {
         x: (Math.random() - 0.5) * 9,
         z: this.player.z - 18 - Math.random() * 8,
         kind: 'battery',
+        collected: false,
+      });
+    }
+
+    // Heart pickups (health restore) on all legs every ~16s
+    this.heartSpawnTimer += dt;
+    if (this.heartSpawnTimer > 16) {
+      this.heartSpawnTimer -= 16;
+      this.pickups.push({
+        id: pid(),
+        x: (Math.random() - 0.5) * 8,
+        z: this.player.z - 20 - Math.random() * 6,
+        kind: 'heart',
         collected: false,
       });
     }
