@@ -1119,7 +1119,7 @@ export class SceneManager {
       this.buildDestinationPlanet('moon');
     } else if (sceneId === 'leg_04_debris') {
       this.buildDestinationPlanet('earth');
-    } else if (sceneId.startsWith('hub_') || sceneId === 'spaceship_hub' || sceneId === 'earth_land') {
+    } else if (sceneId.startsWith('hub_') || sceneId === 'spaceship_hub') {
       this.buildSpaceshipTeleport();
     } else if (sceneId === 'cave_ritual') {
       this.spawnCaveButterflies();
