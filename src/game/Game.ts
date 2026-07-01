@@ -69,6 +69,8 @@ export class Game {
   fuelLowWarned = false;
   speedBoostTimer = 0;
   speedBoostDuration = 4;
+  jumpTimer = 0;
+  jumpPower = 8;
 
   private last = performance.now();
 
@@ -745,6 +747,12 @@ export class Game {
     }
   }
 
+  private jump(): void {
+    if (this.jumpTimer <= 0) {
+      this.jumpTimer = 0.6;
+    }
+  }
+
   private updateHazards(dt: number): void {
     const toRemove: string[] = [];
     for (const h of this.hazards) {
@@ -916,7 +924,7 @@ export class Game {
   private updateCinematic(dt: number): void {
     this.cinematicTimer -= dt;
     this.player.z -= 3 * dt;
-    this.world.updateCamera(this.player, 0);
+    this.world.updateCamera(this.player, 0, this.jumpTimer);
     if (this.cinematicTimer <= 0) this.goTo('earth_walk');
   }
 
@@ -990,7 +998,8 @@ export class Game {
       return;
     }
 
-    if (this.input.wasPressed('Space') || this.input.wasPressed('Escape')) this.toggleMenu();
+    if (this.input.wasPressed('KeyM') || this.input.wasPressed('Escape')) this.toggleMenu();
+    if (this.input.wasPressed('Space')) this.jump();
     if (this.paused) {
       this.world.renderRelicPreviews(now / 1000, this.flags.orbs);
       this.world.render();
@@ -1004,6 +1013,7 @@ export class Game {
     else if (this.mode === 'ritual') this.updateRitual(dt);
 
     if (this.speedBoostTimer > 0) this.speedBoostTimer -= dt;
+    if (this.jumpTimer > 0) this.jumpTimer -= dt;
     if (this.invuln > 0) this.world.setHitFlash(this.invuln);
 
     this.ui.setSignalStrength(this.getSignalStrength());
@@ -1011,7 +1021,7 @@ export class Game {
     this.world.syncHazards(this.hazards);
     this.world.syncProjectiles(this.projectiles);
     this.world.syncAlienUFOs(this.alienUFOs);
-    this.world.updateCamera(this.player, this.legProgress);
+    this.world.updateCamera(this.player, this.legProgress, this.jumpTimer);
     this.world.render();
   }
 

@@ -2544,10 +2544,18 @@ export class SceneManager {
     }
   }
 
-  updateCamera(player: PlayerState, _scrollZ = 0): void {
+  updateCamera(player: PlayerState, _scrollZ = 0, jumpTimer = 0): void {
     const target = this.mode === 'ship' ? this.ship : this.traveler;
-    target.position.set(player.x, 0, player.z);
-    target.position.y = this.mode === 'ship' ? 0.2 : 0;
+
+    // Calculate jump height using parabolic trajectory
+    let jumpHeight = 0;
+    if (jumpTimer > 0) {
+      const jumpProgress = 1 - jumpTimer / 0.6;
+      jumpHeight = Math.sin(jumpProgress * Math.PI) * 2;
+    }
+
+    target.position.set(player.x, jumpHeight, player.z);
+    target.position.y += this.mode === 'ship' ? 0.2 : 0;
 
     // UFO movement trail — soft glowing effect
     if (this.mode === 'ship') {
