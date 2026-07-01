@@ -2903,7 +2903,18 @@ export class SceneManager {
         new THREE.MeshBasicMaterial({ color: 0x8844ff, transparent: true, opacity: 0.7 }),
       );
       ring.rotation.x = Math.PI / 2;
-      g.add(core, ring);
+
+      // Add purple glow aura
+      const glowSphere = new THREE.Mesh(
+        new THREE.SphereGeometry(h.radius * 1.8, 32, 32),
+        new THREE.MeshBasicMaterial({ color: 0x9955ff, transparent: true, opacity: 0.15, side: THREE.BackSide }),
+      );
+
+      // Add point light for glow
+      const glowLight = new THREE.PointLight(0x9955ff, 1.5, h.radius * 4);
+      glowLight.position.set(0, 0, 0);
+
+      g.add(core, ring, glowSphere, glowLight);
       return g;
     }
     if (h.kind === 'flare') {
